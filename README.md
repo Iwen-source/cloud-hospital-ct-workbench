@@ -182,216 +182,776 @@ flowchart LR
 
 ```text
 .
-├── README.md                            # 项目总览：运行效果、账号总表、架构、启动与排障
-├── 作者自述.md                           # 实习背景与项目自述
-├── .gitattributes                       # 换行归一（Java/前端统一 LF）
-├── .gitignore                           # 体数据、target、日志、密钥不入库
-│
-├── docs/                                # 平台级设计文档（编号排序，与 README 互补）
-│   ├── README.md                        #   文档索引与阅读顺序
-│   ├── 01-platform-architecture.md      #   总体架构、六模块职责、数据模型
-│   ├── 02-business-flows.md             #   门诊全流程时序：挂号→就诊→检查→取药→结算
-│   ├── 03-roles-and-permissions.md      #   九类角色与权限矩阵
-│   └── images/                          #   README 配图（均为本机真实运行截图）
-│       ├── hospital-login.png           #     医院端登录页
-│       ├── hospital-admin-dashboard.png #     管理控制台
-│       ├── hospital-patient-book.png    #     患者预约挂号
-│       ├── ai-triage-result.png         #     AI 导诊推荐卡（三轮问诊后）
-│       ├── ct-workbench.png             #     CT 影像工作台
-│       ├── ct-patient-detail.png        #     CT 患者资料中心
-│       └── architecture-nacos.png       #     Nacos 服务列表
-│
-├── scripts/                             # Windows PowerShell 一键启停（README「30 秒上手」用）
-│   ├── start.ps1                        #   infra / python / hospital / ct / web 五段启动
-│   └── stop.ps1                         #   按端口回收 Java / Python 进程
-│
-├── hospital-platform/                   # ① 云医院信息平台（Spring Cloud + Vue 3）
-│   ├── backend/                         #   Maven 多模块后端
-│   │   ├── pom.xml                      #     父 POM：依赖版本、模块聚合
-│   │   ├── docker-compose.yml           #     Postgres / Redis / Nacos / Sentinel 编排
-│   │   ├── postgres-init/init-dbs.sh    #     Postgres 容器首次启动建库建用户
-│   │   ├── Dockerfile.{auth,appointment,clinical,ct,gateway} # 五个服务镜像
-│   │   │
-│   │   ├── gateway-service/             #     网关 :8080 — 路由 / JWT / 限流
-│   │   │   └── com/neusoft/
-│   │   │       ├── GatewayApplication.java      # 启动类
-│   │   │       ├── config/CorsConfig.java       # 跨域
-│   │   │       ├── config/JacksonConfig.java    # JSON 序列化
-│   │   │       ├── filter/AuthGlobalFilter.java # JWT 校验 + 用户头透传
-│   │   │       ├── filter/RateLimitFilter.java  # 令牌桶限流
-│   │   │       ├── util/JwtUtil.java            # 令牌解析
-│   │   │       └── resources/application.yml    # 路由表、Nacos 7648
-│   │   │
-│   │   ├── auth-service/                #     认证与权限 :8081
-│   │   │   ├── src/main/java/com/neusoft/
-│   │   │   │   ├── AuthServiceApplication.java  # 启动类
-│   │   │   │   ├── controller/          # 8 个：Admin / Patient / Doctor / Cashier / Department / SettleCategory / Internal / Logout
-│   │   │   │   ├── service/             # 6 个：Admin / Patient / Doctor / Cashier / SettleCategory / TokenBlacklist
-│   │   │   │   ├── mapper/              # 6 个 MyBatis-Plus Mapper
-│   │   │   │   ├── entity/              # 6 个：User / Role / Department / DoctorInfo / PatientInfo / SettleCategory
-│   │   │   │   ├── dto/                 # 10 个登录、注册、改资料请求体
-│   │   │   │   ├── vo/                  # 4 个：AdminInfo / DoctorInfo / PatientInfo / SettleCategory
-│   │   │   │   ├── config/              # 7 个：Security / Redis / Sentinel / Jackson / MyBatis 等
-│   │   │   │   ├── interceptor/AuthInterceptor.java  # 登录态拦截
-│   │   │   │   ├── util/JwtUtil.java    # 签发与校验
-│   │   │   │   ├── exception/ApiException.java
-│   │   │   │   └── common/Result.java   # 统一响应
+├── .gitattributes                                         # 换行归一（Java/前端统一 LF）
+├── .gitignore                                             # 体数据、target、日志、密钥不入库
+├── README.md                                              # 项目总览：运行效果、账号总表、架构、启动与排障
+├── 作者自述.md                                            # 实习背景与项目自述
+├── ct-workbench/                                          # ② CT 影像工作台（可独立部署）
+│   ├── backend/                                           # Spring Boot 服务 :8098
+│   │   ├── config/
+│   │   │   └── ai-providers.example.json
+│   │   ├── src/main/
+│   │   │   ├── java/com/bababoyi/ctrebuild/
+│   │   │   │   ├── ai/
+│   │   │   │   │   ├── AiConfigScope.java
+│   │   │   │   │   ├── AiController.java
+│   │   │   │   │   ├── AiDtos.java
+│   │   │   │   │   ├── AiExceptionHandler.java
+│   │   │   │   │   ├── AiProperties.java
+│   │   │   │   │   ├── AiProviderConfigurationException.java
+│   │   │   │   │   ├── AiProviderController.java
+│   │   │   │   │   ├── AiPurpose.java
+│   │   │   │   │   ├── AiService.java
+│   │   │   │   │   ├── AiServiceConfigController.java
+│   │   │   │   │   ├── MapBackedMedicalRecord.java
+│   │   │   │   │   ├── OpenAiCompatibleClient.java
+│   │   │   │   │   └── OpenAiGatewaySupport.java
+│   │   │   │   ├── auth/
+│   │   │   │   │   ├── CtAuthInterceptor.java
+│   │   │   │   │   ├── CtAuthProperties.java
+│   │   │   │   │   ├── CurrentUserContext.java
+│   │   │   │   │   └── CurrentUserContextHolder.java
+│   │   │   │   ├── config/
+│   │   │   │   │   ├── CorsConfig.java
+│   │   │   │   │   ├── CtProperties.java
+│   │   │   │   │   ├── GlobalExceptionHandler.java
+│   │   │   │   │   ├── OpenApiConfig.java
+│   │   │   │   │   └── WebMvcConfig.java
+│   │   │   │   ├── controller/
+│   │   │   │   │   ├── CaseController.java
+│   │   │   │   │   ├── ConfigController.java
+│   │   │   │   │   ├── CtWorkbenchController.java
+│   │   │   │   │   └── HealthController.java
+│   │   │   │   ├── medical/
+│   │   │   │   │   ├── MedicalRecord.java
+│   │   │   │   │   ├── MedicalRecordController.java
+│   │   │   │   │   ├── MedicalRecordService.java
+│   │   │   │   │   └── RecordTemplate.java
+│   │   │   │   ├── model/
+│   │   │   │   │   ├── ApiResponse.java
+│   │   │   │   │   ├── AppConfigResponse.java
+│   │   │   │   │   ├── CaseDetail.java
+│   │   │   │   │   ├── CaseSummary.java
+│   │   │   │   │   ├── HospitalResult.java
+│   │   │   │   │   ├── LabelVote.java
+│   │   │   │   │   └── PageResponse.java
+│   │   │   │   ├── service/
+│   │   │   │   │   └── Cq500CatalogService.java
+│   │   │   │   ├── settings/
+│   │   │   │   │   ├── AiProviderDtos.java
+│   │   │   │   │   ├── AiProviderSettingsService.java
+│   │   │   │   │   └── SettingsController.java
+│   │   │   │   ├── workbench/
+│   │   │   │   │   ├── WorkbenchController.java
+│   │   │   │   │   ├── WorkbenchDtos.java
+│   │   │   │   │   └── WorkbenchService.java
+│   │   │   │   └── CtRebuildApplication.java
 │   │   │   └── resources/
-│   │   │       ├── application.yml      # 端口 8081、数据源、Nacos 7648
-│   │   │       └── sql/                 # db.sql 建表 + data/test-data/demo-data/seed-patients + 按日期迁移
-│   │   │
-│   │   ├── appointment-service/         #     预约挂号与收费 :8082
-│   │   │   ├── src/main/java/com/neusoft/
-│   │   │   │   ├── AppointmentServiceApplication.java
-│   │   │   │   ├── controller/          # 7 个：Booking / Doctor / AdminDashboard / AdminSchedule / RegistLevel / Settlement / Internal
-│   │   │   │   ├── service/             # 7 个：Appointment / Quota / Schedule / ScheduleAi / RegistLevel / Settlement / WaitingQueue
-│   │   │   │   ├── mapper/              # 5 个：Appointment / Schedule / RegistLevel / Settlement / WaitingQueue
-│   │   │   │   ├── entity/              # 5 个：Appointment / Schedule / RegistLevel / Settlement / WaitingQueue
-│   │   │   │   ├── dto/                 # 8 个挂号、排班、结算、退号请求体
-│   │   │   │   ├── vo/                  # 9 个：预约/排班/候诊/结算/退号等视图对象
-│   │   │   │   ├── config/              # 6 个：Redis / Sentinel / Jackson / MyBatis / Web
-│   │   │   │   └── interceptor/AuthInterceptor.java
-│   │   │   └── resources/sql/           # appointment.sql / settlement.sql / data / demo-data / test-data
-│   │   │
-│   │   ├── clinical-service/            #     临床业务 :8083 — 病历 / 处方 / 医技 / AI 诊断
-│   │   │   ├── src/main/java/com/neusoft/
-│   │   │   │   ├── ClinicalServiceApplication.java
-│   │   │   │   ├── controller/          # 3 个：Clinical（主）/ AdminDrug / InternalDrug
-│   │   │   │   ├── service/             # 7 个：MedicalRecord / Prescription / ExamOrder / DrugItem / Disease / ClinicalAi / AiDiagnosis
-│   │   │   │   ├── mapper/              # 7 个 MyBatis-Plus Mapper
-│   │   │   │   ├── entity/              # 7 个：病历、处方、检查申请、药品、疾病等
-│   │   │   │   ├── dto/                 # 8 个病历、处方、检查、AI 请求体
-│   │   │   │   ├── vo/                  # 9 个病历详情、处方、检查单、药品库存视图
-│   │   │   │   ├── config/              # 4 个：Jackson / MyBatis / Web / 全局异常
-│   │   │   │   └── interceptor/AuthInterceptor.java
-│   │   │   └── resources/sql/           # clinical.sql / ct-extension.sql / data / demo / test / 药品目录 / 按日期迁移
-│   │   │
-│   │   ├── ct-service/                  #     影像业务 :8098 — 对接 Python 影像服务
-│   │   │   ├── src/main/java/com/bababoyi/ctrebuild/
-│   │   │   │   ├── CtRebuildApplication.java
-│   │   │   │   ├── ai/                  # 14 个：AiController / AiService / InternalAiController / OpenAI 兼容客户端 / 用途枚举
-│   │   │   │   ├── auth/                # 7 个：拦截器、@DoctorAccess / @AdminAccess、当前用户上下文
-│   │   │   │   ├── config/              # 6 个：CORS / OpenAPI / WebMvc / Jackson / 全局异常
-│   │   │   │   ├── controller/          # 4 个：Case / Config / CtWorkbench / Health
-│   │   │   │   ├── medical/             # 4 个：病历实体、服务、控制器、记录模板
-│   │   │   │   ├── model/               # 7 个：响应体、病例摘要/详情、分页、标签投票
-│   │   │   │   ├── service/Cq500CatalogService.java   # CQ500 病例目录读取
-│   │   │   │   ├── settings/            # 3 个：AI 服务商配置（读写、DTO、控制器）
-│   │   │   │   └── workbench/           # 4 个：工作台 DTO、服务、控制器
-│   │   │   └── resources/application.yml # 端口 8098、Postgres、Python 8018
-│   │   │
-│   │   └── common-api/                  #     服务间共享：Feign 接口 + DTO
-│   │       └── com/neusoft/api/
-│   │           ├── dto/                 # 4 个：Appointment / Department / Doctor / Patient
-│   │           └── feign/               # 4 个：Auth / Appointment / Clinical / CtAi 客户端
-│   │
-│   ├── frontend/                        #   Vue 3 + TypeScript + Element Plus + Pinia（:3000）
-│   │   ├── index.html                   #   挂载点与标题
-│   │   ├── vite.config.ts               #   开发代理 /api → 网关 8080
-│   │   ├── package.json                 #   依赖与脚本
-│   │   ├── tsconfig*.json               #   TS 编译配置（app / node）
-│   │   └── src/
-│   │       ├── main.ts                  #   入口：路由、Pinia、Element Plus
-│   │       ├── App.vue                  #   根组件
-│   │       ├── router/index.ts          #   路由表：按角色分区 + 登录守卫
-│   │       ├── stores/user.ts           #   登录态、令牌、用户信息
-│   │       ├── stores/physician.ts      #   医生工作台状态（当前患者、病历草稿）
-│   │       ├── api/request.ts           #   Axios 实例：JWT、统一错误处理
-│   │       ├── api/requestControl.ts    #   重复请求取消
-│   │       ├── api/auth.ts              #   登录、注册、资料
-│   │       ├── api/admin.ts             #   管理端接口
-│   │       ├── api/appointment.ts       #   挂号、排班、收费接口
-│   │       ├── api/clinical.ts          #   病历、处方、检查、AI 接口
-│   │       ├── types/index.ts           #   全局类型定义
-│   │       ├── utils/patientInfo.ts     #   患者信息工具（脱敏、年龄换算）
-│   │       ├── style.css                #   全局设计系统：配色、按钮、表格、卡片
-│   │       ├── components/ai/TriageRiskCard.vue   # AI 导诊风险卡
-│   │       ├── assets/                  #   项目配图、印章、图标
-│   │       ├── layouts/                 #   9 个角色布局：Admin / Doctor / Patient / Physician / Check / Disposal / Inspection / Drugstore / Registration
-│   │       ├── views/auth/              #   3 个：Login / Register / DoctorRegister
-│   │       ├── views/admin/             #   9 个：控制台、医生/药品/排班管理、发药、检查申请、收费注册、AI 配置
-│   │       ├── views/patient/           #   8 个：首页、预约、我的预约、病历、费用、资料、AI 导诊、AI 对话
-│   │       ├── views/physician/         #   12 个：接诊、开处方、检查/检验/处置申请、结果、病史、患者中心
-│   │       ├── views/doctor/            #   5 个：工作台、候诊列表、接诊、AI 助手、CT 工作台
-│   │       ├── views/check/             #   4 个：检查申请、录入、管理、患者
-│   │       ├── views/inspection/        #   4 个：检验申请、录入、管理、患者
-│   │       ├── views/disposal/          #   4 个：处置申请、录入、管理、患者
-│   │       ├── views/registration/      #   5 个：现场挂号、挂号记录、收费、退费、费用管理
-│   │       ├── views/drugstore/         #   4 个：药库、药品、发药、出入库记录
-│   │       └── features/ct/             #   CT 工作台前端（与 ct-workbench 同源，随医院端一起打包）
-│   │           ├── App.vue              #     工作台根组件
-│   │           ├── api/client.js        #     影像服务接口封装
-│   │           ├── components/          #     14 个：视口、工具栏、侧栏、病历面板、模板按钮
-│   │           ├── components/ai/       #     3 个：影像 AI 分析 / 对话 / 面板
-│   │           ├── components/assistant/#     2 个：病历页签、报告草稿页签
-│   │           ├── components/imaging/  #     影像工作区
-│   │           ├── components/record/   #     5 个：病历编辑、模板库、历史、AI 润色
-│   │           ├── components/settings/ #     9 个：AI 服务商、影像显示、服务状态、安全等
-│   │           ├── modules/ai|imaging|lesion|tools/  # 叠加层、切片缓存、病灶状态、工具引擎
-│   │           ├── stores/              #   4 个：workstation / medicalRecord / aiAssistant / settings
-│   │           └── style.css            #   工作台样式 + hospital-theme.css 主题
-│   │
-│   └── database/                        #   跨服务数据脚本
-│       ├── sync_all_ct_patients_to_clinical.sql      # CT 患者同步到临床库
-│       └── rollback_sync_all_ct_patients_to_clinical.sql # 同步回滚
-│
-├── ct-workbench/                        # ② CT 影像工作台（可独立部署）
-│   ├── backend/                         #   Spring Boot 服务 :8098
-│   │   └── src/main/java/com/bababoyi/ctrebuild/
-│   │       ├── CtRebuildApplication.java
-│   │       ├── ai/                      #   13 个：AI 控制器 / 服务 / OpenAI 兼容客户端 / 用途枚举
-│   │       ├── auth/                    #   4 个：拦截器、注解、当前用户上下文
-│   │       ├── config/                  #   5 个：CORS / OpenAPI / WebMvc / 全局异常
-│   │       ├── controller/              #   4 个：病例、配置、工作台、健康检查
-│   │       ├── medical/                 #   4 个：病历实体、服务、控制器、模板
-│   │       ├── model/                   #   7 个：响应体与病例模型
-│   │       ├── service/Cq500CatalogService.java   # CQ500 病例目录
-│   │       ├── settings/                #   3 个：AI 服务商配置
-│   │       └── workbench/               #   3 个：工作台 DTO、服务、控制器
-│   ├── frontend/                        #   Vue 3 工作站界面 :5173
-│   │   └── src/
-│   │       ├── App.vue / main.js        #   根组件与入口
-│   │       ├── api/client.js            #   后端接口封装
-│   │       ├── components/              #   15 个：视口网格、图像工具栏、研究侧栏、底部洞察面板…
-│   │       ├── components/ai/           #   3 个：影像 AI 分析 / 对话 / 面板
-│   │       ├── components/assistant/    #   2 个：病历页签、报告草稿页签
-│   │       ├── components/imaging/      #   影像工作区
-│   │       ├── components/patient/      #   患者工作区
-│   │       ├── components/record/       #   5 个：病历编辑、模板库、历史记录、AI 润色
-│   │       ├── components/settings/     #   9 个：AI 服务商、影像显示、数据安全、服务状态、模板…
-│   │       ├── modules/ai/              #   叠加层引擎、风险等级
-│   │       ├── modules/imaging/         #   解剖定位、切片 ObjectURL 缓存
-│   │       ├── modules/lesion/          #   病灶状态管理
-│   │       ├── modules/tools/           #   工具引擎、工具配置、工具状态
-│   │       ├── stores/                  #   4 个：workstation / medicalRecord / aiAssistant / settings
-│   │       ├── style.css                #   工作台全局样式
-│   │       └── styles/hospital-theme.css#   医院端一致的视觉主题
-│   ├── python-service/                  #   FastAPI 影像服务 :8018
-│   │   ├── requirements.txt             #   fastapi / uvicorn / SimpleITK / numpy
-│   │   └── src/ct_rebuild_service/
-│   │       ├── main.py                  #   路由：切片、MPR、重建、分割、分割掩码
-│   │       ├── imaging.py               #   DICOM 读入、重采样、MPR/重建计算
-│   │       ├── paths.py                 #   体数据根目录解析
-│   │       └── trame_ct_service.py      #   trame 3D 渲染服务
-│   ├── database/                        #   hospital_ct 库
-│   │   ├── schema.sql                   #   建表
-│   │   ├── data.sql                     #   演示数据（病例、Study、报告）
-│   │   ├── bind_current_patient_lumbar_ct.sql  # 病例与患者绑定
-│   │   └── migrations/                  #   001 影像来源 / 002 检查部位 / 003 病历处置字段
-│   ├── docs/                            #   01 架构 … 10 运行手册（编号文档）
-│   ├── scripts/                         #   Linux 脚本：postgres 初始化、python/backend/frontend 启停、清理、打包
-│   └── ct-data/                         #   影像样例挂载点（体数据不入库、不入 Git）
-│
-└── legacy/                              # ③ 实习初期原始 Python 工作站（对照保留）
-    └── ct-python/
-        ├── pyproject.toml               #   包定义
-        ├── requirements.txt             #   依赖
-        ├── scripts/                     #   check_env.sh、run_workstation.sh
-        └── src/ct_workstation/
-            ├── app.py                   #   trame 主界面
-            ├── paths.py                 #   数据路径
-            ├── tools/read_ct_with_simpleitk.py   # 读 CT
-            └── viewers/                 #   head_ct_vtk_viewer.py、trame_ct_service.py
+│   │   │       └── application.yml
+│   │   ├── .env.example
+│   │   ├── pom.xml                                        # 模块 POM
+│   │   └── README.md
+│   ├── database/                                          # hospital_ct 库
+│   │   ├── migrations/                                    # 数据库迁移 001–003
+│   │   │   ├── 001_add_imaging_source_columns.sql
+│   │   │   ├── 002_add_exam_order_exam_position.sql
+│   │   │   └── 003_add_medical_record_treatment_columns.sql
+│   │   ├── bind_current_patient_lumbar_ct.sql
+│   │   ├── data.sql                                       # 演示数据（病例、Study、报告）
+│   │   ├── README.md
+│   │   └── schema.sql                                     # 建表
+│   ├── docs/                                              # 01 架构 … 10 运行手册（编号文档）
+│   │   ├── 01-architecture.md
+│   │   ├── 02-analysis.md
+│   │   ├── 03-api.md
+│   │   ├── 04-database.md
+│   │   ├── 05-auth-integration.md
+│   │   ├── 06-backend-integration.md
+│   │   ├── 07-frontend-integration.md
+│   │   ├── 08-hospital-integration.md
+│   │   ├── 09-deployment.md
+│   │   └── 10-runbook.md
+│   ├── frontend/                                          # Vue 3 工作站界面 :5173
+│   │   ├── src/
+│   │   │   ├── api/
+│   │   │   │   └── client.js
+│   │   │   ├── components/
+│   │   │   │   ├── ai/
+│   │   │   │   │   ├── ImagingAiAnalysis.vue
+│   │   │   │   │   ├── ImagingAiChat.vue
+│   │   │   │   │   └── ImagingAiPanel.vue
+│   │   │   │   ├── assistant/
+│   │   │   │   │   ├── MedicalRecordTab.vue
+│   │   │   │   │   └── ReportDraftTab.vue
+│   │   │   │   ├── imaging/
+│   │   │   │   │   └── ImagingWorkspace.vue
+│   │   │   │   ├── patient/
+│   │   │   │   │   └── PatientWorkspace.vue
+│   │   │   │   ├── record/
+│   │   │   │   │   ├── HistoryRecordPanel.vue
+│   │   │   │   │   ├── MedicalRecordEditor.vue
+│   │   │   │   │   ├── MedicalRecordWorkspace.vue
+│   │   │   │   │   ├── RecordTemplateLibrary.vue
+│   │   │   │   │   └── RecordWritingAiPanel.vue
+│   │   │   │   ├── settings/
+│   │   │   │   │   ├── AiProviderDialog.vue
+│   │   │   │   │   ├── AiProviderSettings.vue
+│   │   │   │   │   ├── DataSecuritySettings.vue
+│   │   │   │   │   ├── ImageDisplaySettings.vue
+│   │   │   │   │   ├── ServiceStatusSettings.vue
+│   │   │   │   │   ├── SettingsSidebar.vue
+│   │   │   │   │   ├── SettingsWorkspace.vue
+│   │   │   │   │   ├── SystemInfoSettings.vue
+│   │   │   │   │   └── TemplateSettings.vue
+│   │   │   │   ├── AiAnalysisSummary.vue
+│   │   │   │   ├── AiAssistantPanel.vue
+│   │   │   │   ├── AiChatBox.vue
+│   │   │   │   ├── AppHeader.vue
+│   │   │   │   ├── BottomInsightPanel.vue
+│   │   │   │   ├── ImageToolBar.vue
+│   │   │   │   ├── ImageViewport.vue
+│   │   │   │   ├── MedicalRecordPanel.vue
+│   │   │   │   ├── RecordTemplateButtons.vue
+│   │   │   │   ├── SideNav.vue
+│   │   │   │   ├── StudySidebar.vue
+│   │   │   │   ├── ToolboxPanel.vue
+│   │   │   │   ├── ToolsWorkspace.vue
+│   │   │   │   └── ViewportGrid.vue
+│   │   │   ├── modules/
+│   │   │   │   ├── ai/
+│   │   │   │   │   ├── aiOverlayEngine.ts
+│   │   │   │   │   └── riskLevel.ts
+│   │   │   │   ├── imaging/
+│   │   │   │   │   ├── anatomy.js
+│   │   │   │   │   └── sliceObjectUrlCache.js
+│   │   │   │   ├── lesion/
+│   │   │   │   │   └── lesionStore.ts
+│   │   │   │   └── tools/
+│   │   │   │       ├── imageToolConfig.js
+│   │   │   │       ├── ToolEngine.ts
+│   │   │   │       └── toolStore.ts
+│   │   │   ├── stores/
+│   │   │   │   ├── aiAssistant.js
+│   │   │   │   ├── medicalRecord.js
+│   │   │   │   ├── settings.js
+│   │   │   │   └── workstation.js
+│   │   │   ├── styles/
+│   │   │   │   └── hospital-theme.css
+│   │   │   ├── App.vue
+│   │   │   ├── main.js
+│   │   │   └── style.css
+│   │   ├── .env.example
+│   │   ├── index.html
+│   │   ├── package-lock.json
+│   │   ├── package.json                                   # 前端依赖与脚本
+│   │   ├── README.md
+│   │   ├── vite.config.js
+│   │   └── vite.config.ts
+│   ├── python-service/                                    # FastAPI 影像服务 :8018
+│   │   ├── src/ct_rebuild_service/
+│   │   │   ├── __init__.py
+│   │   │   ├── imaging.py
+│   │   │   ├── main.py
+│   │   │   ├── paths.py
+│   │   │   └── trame_ct_service.py
+│   │   ├── README.md
+│   │   └── requirements.txt                               # fastapi / uvicorn / SimpleITK / numpy
+│   ├── scripts/                                           # Linux 脚本：初始化 / 启停 / 清理 / 打包
+│   │   ├── check_postgres.sh
+│   │   ├── clean.sh
+│   │   ├── health_python.sh
+│   │   ├── init_postgres.sh
+│   │   ├── package_source.sh
+│   │   ├── start_backend.sh
+│   │   ├── start_frontend.sh
+│   │   └── start_python.sh
+│   ├── .env.example
+│   ├── .gitignore
+│   └── README.md
+├── docs/                                                  # 平台级设计文档（编号排序，与 README 互补）
+│   ├── images/                                            # README 配图（均为本机真实运行截图）
+│   │   ├── ai-triage-result.png
+│   │   ├── architecture-nacos.png
+│   │   ├── ct-patient-detail.png
+│   │   ├── ct-workbench.png
+│   │   ├── hospital-admin-dashboard.png
+│   │   ├── hospital-login.png
+│   │   └── hospital-patient-book.png
+│   ├── 01-platform-architecture.md                        # 总体架构、六模块职责、数据模型
+│   ├── 02-business-flows.md                               # 门诊全流程时序：挂号→就诊→检查→取药→结算
+│   ├── 03-roles-and-permissions.md                        # 九类角色与权限矩阵
+│   └── README.md                                          # 文档索引与阅读顺序
+├── hospital-platform/                                     # ① 云医院信息平台（Spring Cloud + Vue 3）
+│   ├── backend/                                           # Maven 多模块后端
+│   │   ├── appointment-service/                           # 预约挂号与收费 :8082
+│   │   │   ├── src/main/
+│   │   │   │   ├── java/com/neusoft/
+│   │   │   │   │   ├── common/
+│   │   │   │   │   │   └── Result.java
+│   │   │   │   │   ├── config/
+│   │   │   │   │   │   ├── GlobalExceptionHandler.java
+│   │   │   │   │   │   ├── JacksonConfig.java
+│   │   │   │   │   │   ├── MyMetaObjectHandler.java
+│   │   │   │   │   │   ├── RedisConfig.java
+│   │   │   │   │   │   ├── SentinelConfig.java
+│   │   │   │   │   │   └── WebConfig.java
+│   │   │   │   │   ├── controller/
+│   │   │   │   │   │   ├── AdminDashboardController.java
+│   │   │   │   │   │   ├── AdminScheduleController.java
+│   │   │   │   │   │   ├── BookingController.java
+│   │   │   │   │   │   ├── DoctorController.java
+│   │   │   │   │   │   ├── InternalController.java
+│   │   │   │   │   │   ├── RegistLevelController.java
+│   │   │   │   │   │   └── SettlementController.java
+│   │   │   │   │   ├── dto/
+│   │   │   │   │   │   ├── AvailableScheduleQuery.java
+│   │   │   │   │   │   ├── BookingRequest.java
+│   │   │   │   │   │   ├── CallRequest.java
+│   │   │   │   │   │   ├── CancelRequest.java
+│   │   │   │   │   │   ├── RefundRequest.java
+│   │   │   │   │   │   ├── ScheduleCreateRequest.java
+│   │   │   │   │   │   ├── ScheduleUpdateRequest.java
+│   │   │   │   │   │   └── SettlementRequest.java
+│   │   │   │   │   ├── entity/
+│   │   │   │   │   │   ├── Appointment.java
+│   │   │   │   │   │   ├── RegistLevel.java
+│   │   │   │   │   │   ├── Schedule.java
+│   │   │   │   │   │   ├── Settlement.java
+│   │   │   │   │   │   └── WaitingQueue.java
+│   │   │   │   │   ├── interceptor/
+│   │   │   │   │   │   └── AuthInterceptor.java
+│   │   │   │   │   ├── mapper/
+│   │   │   │   │   │   ├── AppointmentMapper.java
+│   │   │   │   │   │   ├── RegistLevelMapper.java
+│   │   │   │   │   │   ├── ScheduleMapper.java
+│   │   │   │   │   │   ├── SettlementMapper.java
+│   │   │   │   │   │   └── WaitingQueueMapper.java
+│   │   │   │   │   ├── service/
+│   │   │   │   │   │   ├── AppointmentService.java
+│   │   │   │   │   │   ├── QuotaService.java
+│   │   │   │   │   │   ├── RegistLevelService.java
+│   │   │   │   │   │   ├── ScheduleAiService.java
+│   │   │   │   │   │   ├── ScheduleService.java
+│   │   │   │   │   │   ├── SettlementService.java
+│   │   │   │   │   │   └── WaitingQueueService.java
+│   │   │   │   │   ├── vo/
+│   │   │   │   │   │   ├── AppointmentVO.java
+│   │   │   │   │   │   ├── BookingResponseVO.java
+│   │   │   │   │   │   ├── CallPatientVO.java
+│   │   │   │   │   │   ├── CancelAppointmentVO.java
+│   │   │   │   │   │   ├── FinishVisitVO.java
+│   │   │   │   │   │   ├── ScheduleVO.java
+│   │   │   │   │   │   ├── SettlementVO.java
+│   │   │   │   │   │   ├── WaitingPatientVO.java
+│   │   │   │   │   │   └── WalkInResponseVO.java
+│   │   │   │   │   └── AppointmentServiceApplication.java
+│   │   │   │   └── resources/
+│   │   │   │       ├── sql/
+│   │   │   │       │   ├── appointment.sql
+│   │   │   │       │   ├── data.sql
+│   │   │   │       │   ├── demo-data-appointment.sql
+│   │   │   │       │   ├── settlement.sql
+│   │   │   │       │   └── test-data-appointment.sql
+│   │   │   │       └── application.yml
+│   │   │   ├── pom.xml                                    # 模块 POM
+│   │   │   ├── README.md
+│   │   │   └── VO_COMPLETION_SUMMARY.md
+│   │   ├── auth-service/                                  # 认证与权限 :8081
+│   │   │   ├── src/main/
+│   │   │   │   ├── java/com/neusoft/
+│   │   │   │   │   ├── common/
+│   │   │   │   │   │   └── Result.java
+│   │   │   │   │   ├── config/
+│   │   │   │   │   │   ├── GlobalExceptionHandler.java
+│   │   │   │   │   │   ├── JacksonConfig.java
+│   │   │   │   │   │   ├── MyMetaObjectHandler.java
+│   │   │   │   │   │   ├── RedisConfig.java
+│   │   │   │   │   │   ├── SecurityConfig.java
+│   │   │   │   │   │   ├── SentinelConfig.java
+│   │   │   │   │   │   └── WebConfig.java
+│   │   │   │   │   ├── controller/
+│   │   │   │   │   │   ├── AdminController.java
+│   │   │   │   │   │   ├── CashierController.java
+│   │   │   │   │   │   ├── DepartmentController.java
+│   │   │   │   │   │   ├── DoctorController.java
+│   │   │   │   │   │   ├── InternalController.java
+│   │   │   │   │   │   ├── LogoutController.java
+│   │   │   │   │   │   ├── PatientController.java
+│   │   │   │   │   │   └── SettleCategoryController.java
+│   │   │   │   │   ├── dto/
+│   │   │   │   │   │   ├── AdminLoginRequest.java
+│   │   │   │   │   │   ├── CashierLoginRequest.java
+│   │   │   │   │   │   ├── DoctorLoginResponse.java
+│   │   │   │   │   │   ├── DoctorQueryResponse.java
+│   │   │   │   │   │   ├── DoctorRegisterRequest.java
+│   │   │   │   │   │   ├── LoginRequest.java
+│   │   │   │   │   │   ├── LoginResponse.java
+│   │   │   │   │   │   ├── PatientQueryResponse.java
+│   │   │   │   │   │   ├── PatientRegisterRequest.java
+│   │   │   │   │   │   └── PatientUpdateRequest.java
+│   │   │   │   │   ├── entity/
+│   │   │   │   │   │   ├── Department.java
+│   │   │   │   │   │   ├── DoctorInfo.java
+│   │   │   │   │   │   ├── PatientInfo.java
+│   │   │   │   │   │   ├── Role.java
+│   │   │   │   │   │   ├── SettleCategory.java
+│   │   │   │   │   │   └── User.java
+│   │   │   │   │   ├── exception/
+│   │   │   │   │   │   └── ApiException.java
+│   │   │   │   │   ├── interceptor/
+│   │   │   │   │   │   └── AuthInterceptor.java
+│   │   │   │   │   ├── mapper/
+│   │   │   │   │   │   ├── DepartmentMapper.java
+│   │   │   │   │   │   ├── DoctorInfoMapper.java
+│   │   │   │   │   │   ├── PatientInfoMapper.java
+│   │   │   │   │   │   ├── RoleMapper.java
+│   │   │   │   │   │   ├── SettleCategoryMapper.java
+│   │   │   │   │   │   └── UserMapper.java
+│   │   │   │   │   ├── service/
+│   │   │   │   │   │   ├── AdminService.java
+│   │   │   │   │   │   ├── CashierService.java
+│   │   │   │   │   │   ├── DoctorService.java
+│   │   │   │   │   │   ├── PatientService.java
+│   │   │   │   │   │   ├── SettleCategoryService.java
+│   │   │   │   │   │   └── TokenBlacklistService.java
+│   │   │   │   │   ├── util/
+│   │   │   │   │   │   └── JwtUtil.java
+│   │   │   │   │   ├── vo/
+│   │   │   │   │   │   ├── AdminInfoVO.java
+│   │   │   │   │   │   ├── DoctorInfoVO.java
+│   │   │   │   │   │   ├── PatientInfoVO.java
+│   │   │   │   │   │   └── SettleCategoryVO.java
+│   │   │   │   │   └── AuthServiceApplication.java
+│   │   │   │   └── resources/
+│   │   │   │       ├── sql/
+│   │   │   │       │   ├── 20260709_alter_patient_profile_fields.sql
+│   │   │   │       │   ├── 20260710_fix_login_accounts.sql
+│   │   │   │       │   ├── data.sql
+│   │   │   │       │   ├── db.sql
+│   │   │   │       │   ├── demo-data-auth.sql
+│   │   │   │       │   ├── seed-patients.sql
+│   │   │   │       │   └── test-data-auth.sql
+│   │   │   │       └── application.yml
+│   │   │   ├── pom.xml                                    # 模块 POM
+│   │   │   └── README.md
+│   │   ├── clinical-service/                              # 临床业务 :8083 — 病历 / 处方 / 医技 / AI 诊断
+│   │   │   ├── src/main/
+│   │   │   │   ├── java/com/neusoft/
+│   │   │   │   │   ├── common/
+│   │   │   │   │   │   └── Result.java
+│   │   │   │   │   ├── config/
+│   │   │   │   │   │   ├── GlobalExceptionHandler.java
+│   │   │   │   │   │   ├── JacksonConfig.java
+│   │   │   │   │   │   ├── MyMetaObjectHandler.java
+│   │   │   │   │   │   └── WebConfig.java
+│   │   │   │   │   ├── controller/
+│   │   │   │   │   │   ├── AdminDrugController.java
+│   │   │   │   │   │   ├── ClinicalController.java
+│   │   │   │   │   │   └── InternalDrugController.java
+│   │   │   │   │   ├── dto/
+│   │   │   │   │   │   ├── AiDiagnosisRequest.java
+│   │   │   │   │   │   ├── DispenseRequest.java
+│   │   │   │   │   │   ├── DrugItemRequest.java
+│   │   │   │   │   │   ├── ExamOrderRequest.java
+│   │   │   │   │   │   ├── ExamOrderResultRequest.java
+│   │   │   │   │   │   ├── ExamOrderStatusRequest.java
+│   │   │   │   │   │   ├── MedicalRecordRequest.java
+│   │   │   │   │   │   └── PrescriptionRequest.java
+│   │   │   │   │   ├── entity/
+│   │   │   │   │   │   ├── Disease.java
+│   │   │   │   │   │   ├── DrugItem.java
+│   │   │   │   │   │   ├── ExamItem.java
+│   │   │   │   │   │   ├── ExamOrder.java
+│   │   │   │   │   │   ├── MedicalRecord.java
+│   │   │   │   │   │   ├── MedicalRecordDisease.java
+│   │   │   │   │   │   └── Prescription.java
+│   │   │   │   │   ├── interceptor/
+│   │   │   │   │   │   └── AuthInterceptor.java
+│   │   │   │   │   ├── mapper/
+│   │   │   │   │   │   ├── DiseaseMapper.java
+│   │   │   │   │   │   ├── DrugItemMapper.java
+│   │   │   │   │   │   ├── ExamItemMapper.java
+│   │   │   │   │   │   ├── ExamOrderMapper.java
+│   │   │   │   │   │   ├── MedicalRecordDiseaseMapper.java
+│   │   │   │   │   │   ├── MedicalRecordMapper.java
+│   │   │   │   │   │   └── PrescriptionMapper.java
+│   │   │   │   │   ├── service/
+│   │   │   │   │   │   ├── AiDiagnosisService.java
+│   │   │   │   │   │   ├── ClinicalAiService.java
+│   │   │   │   │   │   ├── DiseaseService.java
+│   │   │   │   │   │   ├── DrugItemService.java
+│   │   │   │   │   │   ├── ExamOrderService.java
+│   │   │   │   │   │   ├── MedicalRecordService.java
+│   │   │   │   │   │   └── PrescriptionService.java
+│   │   │   │   │   ├── vo/
+│   │   │   │   │   │   ├── AiDiagnosisVO.java
+│   │   │   │   │   │   ├── DrugInfoVO.java
+│   │   │   │   │   │   ├── DrugStockVO.java
+│   │   │   │   │   │   ├── ExamItemVO.java
+│   │   │   │   │   │   ├── ExamOrderVO.java
+│   │   │   │   │   │   ├── MedicalRecordDetailVO.java
+│   │   │   │   │   │   ├── MedicalRecordVO.java
+│   │   │   │   │   │   ├── PageResultVO.java
+│   │   │   │   │   │   └── PrescriptionVO.java
+│   │   │   │   │   └── ClinicalServiceApplication.java
+│   │   │   │   └── resources/
+│   │   │   │       ├── sql/
+│   │   │   │       │   ├── 20260709_alter_medical_record_text_fields.sql
+│   │   │   │       │   ├── 20260709_alter_nifti_imaging_fields.sql
+│   │   │   │       │   ├── 20260709_clear_patient_imaging_bindings.sql
+│   │   │   │       │   ├── 20260713_add_common_psychiatric_drugs.sql
+│   │   │   │       │   ├── 20261212_add_drug_item_extended_columns.sql
+│   │   │   │       │   ├── clinical.sql
+│   │   │   │       │   ├── ct-extension.sql
+│   │   │   │       │   ├── data.sql
+│   │   │   │       │   ├── demo-data-clinical.sql
+│   │   │   │       │   ├── expand_medicine_catalog_v2.sql
+│   │   │   │       │   └── test-data-clinical.sql
+│   │   │   │       └── application.yml
+│   │   │   ├── pom.xml                                    # 模块 POM
+│   │   │   └── README.md
+│   │   ├── common-api/                                    # 服务间共享：Feign 接口 + DTO
+│   │   │   ├── src/main/java/com/neusoft/api/
+│   │   │   │   ├── dto/
+│   │   │   │   │   ├── AppointmentDTO.java
+│   │   │   │   │   ├── DepartmentDTO.java
+│   │   │   │   │   ├── DoctorDTO.java
+│   │   │   │   │   └── PatientDTO.java
+│   │   │   │   └── feign/
+│   │   │   │       ├── AppointmentServiceFeignClient.java
+│   │   │   │       ├── AuthServiceFeignClient.java
+│   │   │   │       ├── ClinicalServiceFeignClient.java
+│   │   │   │       └── CtAiFeignClient.java
+│   │   │   └── pom.xml                                    # 模块 POM
+│   │   ├── ct-service/                                    # 影像业务 :8098 — 对接 Python 影像服务
+│   │   │   ├── config/
+│   │   │   │   └── ai-providers.example.json
+│   │   │   ├── src/main/
+│   │   │   │   ├── java/com/bababoyi/ctrebuild/
+│   │   │   │   │   ├── ai/
+│   │   │   │   │   │   ├── AiConfigScope.java
+│   │   │   │   │   │   ├── AiController.java
+│   │   │   │   │   │   ├── AiDtos.java
+│   │   │   │   │   │   ├── AiExceptionHandler.java
+│   │   │   │   │   │   ├── AiProperties.java
+│   │   │   │   │   │   ├── AiProviderConfigurationException.java
+│   │   │   │   │   │   ├── AiProviderController.java
+│   │   │   │   │   │   ├── AiPurpose.java
+│   │   │   │   │   │   ├── AiService.java
+│   │   │   │   │   │   ├── AiServiceConfigController.java
+│   │   │   │   │   │   ├── InternalAiController.java
+│   │   │   │   │   │   ├── MapBackedMedicalRecord.java
+│   │   │   │   │   │   ├── OpenAiCompatibleClient.java
+│   │   │   │   │   │   └── OpenAiGatewaySupport.java
+│   │   │   │   │   ├── auth/
+│   │   │   │   │   │   ├── AdminAccess.java
+│   │   │   │   │   │   ├── AdminAccessExceptionHandler.java
+│   │   │   │   │   │   ├── CtAuthInterceptor.java
+│   │   │   │   │   │   ├── CtAuthProperties.java
+│   │   │   │   │   │   ├── CurrentUserContext.java
+│   │   │   │   │   │   ├── CurrentUserContextHolder.java
+│   │   │   │   │   │   └── DoctorAccess.java
+│   │   │   │   │   ├── config/
+│   │   │   │   │   │   ├── CorsConfig.java
+│   │   │   │   │   │   ├── CtProperties.java
+│   │   │   │   │   │   ├── GlobalExceptionHandler.java
+│   │   │   │   │   │   ├── JacksonConfig.java
+│   │   │   │   │   │   ├── OpenApiConfig.java
+│   │   │   │   │   │   └── WebMvcConfig.java
+│   │   │   │   │   ├── controller/
+│   │   │   │   │   │   ├── CaseController.java
+│   │   │   │   │   │   ├── ConfigController.java
+│   │   │   │   │   │   ├── CtWorkbenchController.java
+│   │   │   │   │   │   └── HealthController.java
+│   │   │   │   │   ├── medical/
+│   │   │   │   │   │   ├── MedicalRecord.java
+│   │   │   │   │   │   ├── MedicalRecordController.java
+│   │   │   │   │   │   ├── MedicalRecordService.java
+│   │   │   │   │   │   └── RecordTemplate.java
+│   │   │   │   │   ├── model/
+│   │   │   │   │   │   ├── ApiResponse.java
+│   │   │   │   │   │   ├── AppConfigResponse.java
+│   │   │   │   │   │   ├── CaseDetail.java
+│   │   │   │   │   │   ├── CaseSummary.java
+│   │   │   │   │   │   ├── HospitalResult.java
+│   │   │   │   │   │   ├── LabelVote.java
+│   │   │   │   │   │   └── PageResponse.java
+│   │   │   │   │   ├── service/
+│   │   │   │   │   │   └── Cq500CatalogService.java
+│   │   │   │   │   ├── settings/
+│   │   │   │   │   │   ├── AiProviderDtos.java
+│   │   │   │   │   │   ├── AiProviderSettingsService.java
+│   │   │   │   │   │   └── SettingsController.java
+│   │   │   │   │   ├── workbench/
+│   │   │   │   │   │   ├── NiftiPatientBindingInitializer.java
+│   │   │   │   │   │   ├── WorkbenchController.java
+│   │   │   │   │   │   ├── WorkbenchDtos.java
+│   │   │   │   │   │   └── WorkbenchService.java
+│   │   │   │   │   └── CtRebuildApplication.java
+│   │   │   │   └── resources/
+│   │   │   │       └── application.yml
+│   │   │   ├── .env.example
+│   │   │   ├── pom.xml                                    # 模块 POM
+│   │   │   └── README.md
+│   │   ├── gateway-service/                               # 网关 :8080 — 路由 / JWT / 限流
+│   │   │   ├── src/main/
+│   │   │   │   ├── java/com/neusoft/
+│   │   │   │   │   ├── config/
+│   │   │   │   │   │   ├── CorsConfig.java
+│   │   │   │   │   │   └── JacksonConfig.java
+│   │   │   │   │   ├── filter/
+│   │   │   │   │   │   ├── AuthGlobalFilter.java
+│   │   │   │   │   │   └── RateLimitFilter.java
+│   │   │   │   │   ├── util/
+│   │   │   │   │   │   └── JwtUtil.java
+│   │   │   │   │   └── GatewayApplication.java
+│   │   │   │   └── resources/
+│   │   │   │       └── application.yml
+│   │   │   ├── pom.xml                                    # 模块 POM
+│   │   │   └── README.md
+│   │   ├── postgres-init/                                 # Postgres 容器首次启动建库建用户
+│   │   │   └── init-dbs.sh                                # 建库建用户
+│   │   ├── .gitignore
+│   │   ├── docker-compose.yml                             # Postgres / Redis / Nacos / Sentinel 编排
+│   │   ├── Dockerfile.appointment
+│   │   ├── Dockerfile.auth
+│   │   ├── Dockerfile.clinical
+│   │   ├── Dockerfile.ct
+│   │   ├── Dockerfile.gateway
+│   │   ├── pom.xml                                        # 父 POM：依赖版本、模块聚合
+│   │   └── README.md
+│   ├── database/                                          # 跨服务数据脚本
+│   │   ├── rollback_sync_all_ct_patients_to_clinical.sql  # 同步回滚
+│   │   └── sync_all_ct_patients_to_clinical.sql           # CT 患者同步到临床库
+│   └── frontend/                                          # Vue 3 + TypeScript + Element Plus + Pinia（:3000）
+│       ├── openspec/changes/
+│       │   ├── add-cashier-charge-payment-dialog/
+│       │   │   ├── specs/cashier-payment/
+│       │   │   │   └── spec.md
+│       │   │   ├── proposal.md
+│       │   │   └── tasks.md
+│       │   ├── add-patient-registration-payment-dialog/
+│       │   │   ├── specs/patient-booking/
+│       │   │   │   └── spec.md
+│       │   │   ├── proposal.md
+│       │   │   └── tasks.md
+│       │   └── fix-cashier-refund-records/
+│       │       ├── specs/cashier-settlement-records/
+│       │       │   └── spec.md
+│       │       ├── proposal.md
+│       │       └── tasks.md
+│       ├── public/
+│       │   ├── favicon.svg
+│       │   └── icons.svg
+│       ├── src/                                           # 前端源码
+│       │   ├── api/
+│       │   │   ├── admin.ts
+│       │   │   ├── appointment.ts
+│       │   │   ├── auth.ts
+│       │   │   ├── clinical.ts
+│       │   │   ├── request.ts
+│       │   │   └── requestControl.ts
+│       │   ├── assets/
+│       │   │   ├── seal/
+│       │   │   │   └── smart-cloud-hospital-seal.png
+│       │   │   ├── hero.png
+│       │   │   ├── mock-registration-payment.svg
+│       │   │   ├── vite.svg
+│       │   │   └── vue.svg
+│       │   ├── components/ai/
+│       │   │   └── TriageRiskCard.vue
+│       │   ├── features/ct/
+│       │   │   ├── api/
+│       │   │   │   └── client.js
+│       │   │   ├── components/
+│       │   │   │   ├── ai/
+│       │   │   │   │   ├── ImagingAiAnalysis.vue
+│       │   │   │   │   ├── ImagingAiChat.vue
+│       │   │   │   │   └── ImagingAiPanel.vue
+│       │   │   │   ├── assistant/
+│       │   │   │   │   ├── MedicalRecordTab.vue
+│       │   │   │   │   └── ReportDraftTab.vue
+│       │   │   │   ├── imaging/
+│       │   │   │   │   └── ImagingWorkspace.vue
+│       │   │   │   ├── record/
+│       │   │   │   │   ├── HistoryRecordPanel.vue
+│       │   │   │   │   ├── MedicalRecordEditor.vue
+│       │   │   │   │   ├── MedicalRecordWorkspace.vue
+│       │   │   │   │   ├── RecordTemplateLibrary.vue
+│       │   │   │   │   └── RecordWritingAiPanel.vue
+│       │   │   │   ├── settings/
+│       │   │   │   │   ├── AiProviderDialog.vue
+│       │   │   │   │   ├── AiProviderSettings.vue
+│       │   │   │   │   ├── DataSecuritySettings.vue
+│       │   │   │   │   ├── ImageDisplaySettings.vue
+│       │   │   │   │   ├── ServiceStatusSettings.vue
+│       │   │   │   │   ├── SettingsSidebar.vue
+│       │   │   │   │   ├── SettingsWorkspace.vue
+│       │   │   │   │   ├── SystemInfoSettings.vue
+│       │   │   │   │   └── TemplateSettings.vue
+│       │   │   │   ├── AiAnalysisSummary.vue
+│       │   │   │   ├── AiAssistantPanel.vue
+│       │   │   │   ├── AiChatBox.vue
+│       │   │   │   ├── AppHeader.vue
+│       │   │   │   ├── BottomInsightPanel.vue
+│       │   │   │   ├── ImageToolBar.vue
+│       │   │   │   ├── ImageViewport.vue
+│       │   │   │   ├── MedicalRecordPanel.vue
+│       │   │   │   ├── RecordTemplateButtons.vue
+│       │   │   │   ├── SideNav.vue
+│       │   │   │   ├── StudySidebar.vue
+│       │   │   │   ├── ToolboxPanel.vue
+│       │   │   │   ├── ToolsWorkspace.vue
+│       │   │   │   └── ViewportGrid.vue
+│       │   │   ├── modules/
+│       │   │   │   ├── ai/
+│       │   │   │   │   ├── aiOverlayEngine.ts
+│       │   │   │   │   └── riskLevel.ts
+│       │   │   │   ├── imaging/
+│       │   │   │   │   ├── anatomy.js
+│       │   │   │   │   └── sliceObjectUrlCache.js
+│       │   │   │   ├── lesion/
+│       │   │   │   │   └── lesionStore.ts
+│       │   │   │   └── tools/
+│       │   │   │       ├── imageToolConfig.js
+│       │   │   │       ├── ToolEngine.ts
+│       │   │   │       └── toolStore.ts
+│       │   │   ├── stores/
+│       │   │   │   ├── aiAssistant.js
+│       │   │   │   ├── medicalRecord.js
+│       │   │   │   ├── settings.js
+│       │   │   │   └── workstation.js
+│       │   │   ├── styles/
+│       │   │   │   └── hospital-theme.css
+│       │   │   ├── App.vue
+│       │   │   └── style.css
+│       │   ├── layouts/
+│       │   │   ├── AdminLayout.vue
+│       │   │   ├── CheckLayout.vue
+│       │   │   ├── DisposalLayout.vue
+│       │   │   ├── DoctorLayout.vue
+│       │   │   ├── DrugstoreLayout.vue
+│       │   │   ├── InspectionLayout.vue
+│       │   │   ├── PatientLayout.vue
+│       │   │   ├── PhysicianLayout.vue
+│       │   │   └── RegistrationLayout.vue
+│       │   ├── router/
+│       │   │   └── index.ts                               # 路由表：按角色分区 + 登录守卫
+│       │   ├── stores/
+│       │   │   ├── physician.ts
+│       │   │   └── user.ts
+│       │   ├── types/
+│       │   │   └── index.ts                               # 全局类型定义
+│       │   ├── utils/
+│       │   │   └── patientInfo.ts                         # 患者信息工具（脱敏、年龄换算）
+│       │   ├── views/
+│       │   │   ├── admin/
+│       │   │   │   ├── AiServiceConfig.vue
+│       │   │   │   ├── CashierRegister.vue
+│       │   │   │   ├── CashierWorkbench.vue
+│       │   │   │   ├── Dashboard.vue
+│       │   │   │   ├── Dispense.vue
+│       │   │   │   ├── DoctorManage.vue
+│       │   │   │   ├── DrugManage.vue
+│       │   │   │   ├── ExamPending.vue
+│       │   │   │   └── ScheduleManage.vue
+│       │   │   ├── auth/
+│       │   │   │   ├── DoctorRegister.vue
+│       │   │   │   ├── Login.vue
+│       │   │   │   └── Register.vue
+│       │   │   ├── check/
+│       │   │   │   ├── CheckApply.vue
+│       │   │   │   ├── CheckInput.vue
+│       │   │   │   ├── CheckManage.vue
+│       │   │   │   └── CheckPatient.vue
+│       │   │   ├── disposal/
+│       │   │   │   ├── DisposalApply.vue
+│       │   │   │   ├── DisposalInput.vue
+│       │   │   │   ├── DisposalManage.vue
+│       │   │   │   └── DisposalPatient.vue
+│       │   │   ├── doctor/
+│       │   │   │   ├── AIAssistant.vue
+│       │   │   │   ├── Consultation.vue
+│       │   │   │   ├── CtWorkbench.vue
+│       │   │   │   ├── Dashboard.vue
+│       │   │   │   └── WaitingList.vue
+│       │   │   ├── drugstore/
+│       │   │   │   ├── DrugMedicine.vue
+│       │   │   │   ├── DrugStorage.vue
+│       │   │   │   ├── GiveMedicine.vue
+│       │   │   │   └── TranHistory.vue
+│       │   │   ├── inspection/
+│       │   │   │   ├── InspectionApply.vue
+│       │   │   │   ├── InspectionInput.vue
+│       │   │   │   ├── InspectionManage.vue
+│       │   │   │   └── InspectionPatient.vue
+│       │   │   ├── patient/
+│       │   │   │   ├── AIChat.vue
+│       │   │   │   ├── BookAppointment.vue
+│       │   │   │   ├── Dashboard.vue
+│       │   │   │   ├── MedicalRecords.vue
+│       │   │   │   ├── MyAppointments.vue
+│       │   │   │   ├── PatientExpense.vue
+│       │   │   │   ├── Profile.vue
+│       │   │   │   └── TriageAssistantPanel.vue
+│       │   │   ├── physician/
+│       │   │   │   ├── components/
+│       │   │   │   │   └── PrescriptionAiPanel.vue
+│       │   │   │   ├── CheckRequest.vue
+│       │   │   │   ├── CheckResults.vue
+│       │   │   │   ├── DisposalRequest.vue
+│       │   │   │   ├── ExpenseQuery.vue
+│       │   │   │   ├── HomeMedicalRecord.vue
+│       │   │   │   ├── InspectionRequest.vue
+│       │   │   │   ├── InspectionResults.vue
+│       │   │   │   ├── OutpatientDiagnosis.vue
+│       │   │   │   ├── PhysicianHistory.vue
+│       │   │   │   ├── PhysicianPatient.vue
+│       │   │   │   └── WritePrescription.vue
+│       │   │   └── registration/
+│       │   │       ├── ExpenseCharge.vue
+│       │   │       ├── ExpenseManage.vue
+│       │   │       ├── ExpenseRefund.vue
+│       │   │       ├── OnsiteRegistration.vue
+│       │   │       └── RegistrationRecord.vue
+│       │   ├── App.vue                                    # 根组件
+│       │   ├── main.ts                                    # 入口：路由、Pinia、Element Plus
+│       │   └── style.css                                  # 全局设计系统：配色、按钮、表格、卡片
+│       ├── .gitignore
+│       ├── index.html                                     # 挂载点与标题
+│       ├── package-lock.json
+│       ├── package.json                                   # 依赖与脚本
+│       ├── README.md
+│       ├── tsconfig.app.json
+│       ├── tsconfig.json
+│       ├── tsconfig.node.json
+│       └── vite.config.ts                                 # 开发代理 /api → 网关 8080
+├── legacy/ct-python/                                      # ③ 实习初期原始 Python 工作站（对照保留）
+│   ├── scripts/
+│   │   ├── check_env.sh
+│   │   └── run_workstation.sh
+│   ├── src/ct_workstation/
+│   │   ├── tools/
+│   │   │   ├── __init__.py
+│   │   │   └── read_ct_with_simpleitk.py
+│   │   ├── viewers/
+│   │   │   ├── __init__.py
+│   │   │   ├── head_ct_vtk_viewer.py
+│   │   │   └── trame_ct_service.py
+│   │   ├── __init__.py
+│   │   ├── app.py
+│   │   └── paths.py
+│   ├── pyproject.toml
+│   ├── README.md
+│   └── requirements.txt
+└── scripts/                                               # Windows PowerShell 一键启停
+    ├── fix-nifti-orientation.py
+    ├── import-cq500.ps1
+    ├── prune-artifact-masks.py
+    ├── seed-demo-today.sql
+    ├── seed-workbench-patients.ps1
+    ├── start.ps1                                          # infra / python / hospital / ct / web 五段启动
+    └── stop.ps1                                           # 按端口回收 Java / Python 进程
 ```
 
 命名约定：目录一律 kebab-case，文档一律 `NN-topic.md` 编号排序，前端源码保持 `src/{api,components,views,stores}` 既有风格，后端保持 Maven 模块平铺。
@@ -568,7 +1128,7 @@ $env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
 - 项目的来龙去脉、我在实习中具体做了什么、踩过的坑，写在 [作者自述](作者自述.md) 里，欢迎对照阅读。
 - 项目为个人实习与课程实践的整合成果，业务数据均为脱敏演示数据。
 - 影像样例数据不随仓库分发，需按上述配置自行指向本地数据目录。
-- **AI 能力默认即可演示**：患者 AI 导诊、医生 AI 辅助诊断、影像报告草稿都不依赖付费模型。未配置任何提供方时，导诊走内置规则引擎（/ai/triage/status 返回 mode=RULE），依旧给出科室推荐、风险等级与就医时效；要接入真实大模型，在「管理后台 → AI 服务配置」里填写 OpenAI 兼容的 ase_url、模型名与 Key 即可，无需重启。
+- **AI 能力默认即可演示**：患者 AI 导诊、医生 AI 辅助诊断、影像报告草稿都不依赖付费模型。未配置任何提供方时，导诊走内置规则引擎（/ai/triage/status 返回 mode=RULE），依旧给出科室推荐、风险等级与就医时效；要接入真实大模型，在「管理后台 → AI 服务配置」里填写 OpenAI 兼容的 base_url、模型名与 Key 即可，无需重启。
 - **数据库结构有更新时**：先执行 hospital-platform/backend/clinical-service/src/main/resources/sql/ 下按日期命名的迁移（如 20261212_add_drug_item_extended_columns.sql），否则处方、库存、发药接口会因 drug_item 缺列而 500。
 - 所有后端端口以本文「端口与配置」为准；若某个服务起不来报 Port already in use，用 scripts/stop.ps1 按端口回收后再启动。
 - 若只想体验影像工作站，可只启动 `ct-workbench`（`.\scripts\start.ps1 -Only infra; .\scripts\start.ps1 -Only python; .\scripts\start.ps1 -Only ct; .\scripts\start.ps1 -Only web`）。

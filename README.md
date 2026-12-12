@@ -182,42 +182,216 @@ flowchart LR
 
 ```text
 .
-├── hospital-platform/              # ① 云医院信息平台
-│   ├── backend/                    #    Spring Cloud 六模块（Maven 多模块）
-│   │   ├── gateway-service/        #      网关 :8080，JWT 鉴权 / 路由 / 限流
-│   │   ├── auth-service/           #      认证与权限 :8081，用户/角色/科室
-│   │   ├── appointment-service/    #      预约挂号与收费 :8082
-│   │   ├── clinical-service/       #      临床业务 :8083，病历/处方/医技
-│   │   ├── ct-service/             #      影像业务 :8098，对接 Python 服务
-│   │   ├── common-api/             #      Feign 接口 + DTO + 统一响应
-│   │   ├── postgres-init/          #      容器首次启动的建库建表脚本
-│   │   └── docker-compose.yml      #      Postgres / Redis / Nacos / Sentinel
-│   ├── frontend/                   #    Vue 3 医院端（Element Plus + Pinia）
-│   └── database/                   #    跨服务数据同步 / 回滚脚本
+├── README.md                            # 项目总览：运行效果、账号总表、架构、启动与排障
+├── 作者自述.md                           # 实习背景与项目自述
+├── .gitattributes                       # 换行归一（Java/前端统一 LF）
+├── .gitignore                           # 体数据、target、日志、密钥不入库
 │
-├── ct-workbench/                   # ② CT 影像工作台（可独立部署）
-│   ├── backend/                    #    Spring Boot 服务 :8098
-│   ├── frontend/                   #    Vue 3 工作站界面 :5173
-│   ├── python-service/             #    FastAPI 影像服务 :8018
-│   ├── database/                   #    hospital_ct 建表、演示数据与 migrations/
-│   ├── ct-data/                    #    影像样例数据挂载点（体数据不入库、不入 Git）
-│   ├── docs/                       #    工作台专题文档（编号 01–10）
-│   └── scripts/                    #    工作台 Linux 启停脚本
+├── docs/                                # 平台级设计文档（编号排序，与 README 互补）
+│   ├── README.md                        #   文档索引与阅读顺序
+│   ├── 01-platform-architecture.md      #   总体架构、六模块职责、数据模型
+│   ├── 02-business-flows.md             #   门诊全流程时序：挂号→就诊→检查→取药→结算
+│   ├── 03-roles-and-permissions.md      #   九类角色与权限矩阵
+│   └── images/                          #   README 配图（均为本机真实运行截图）
+│       ├── hospital-login.png           #     医院端登录页
+│       ├── hospital-admin-dashboard.png #     管理控制台
+│       ├── hospital-patient-book.png    #     患者预约挂号
+│       ├── ai-triage-result.png         #     AI 导诊推荐卡（三轮问诊后）
+│       ├── ct-workbench.png             #     CT 影像工作台
+│       ├── ct-patient-detail.png        #     CT 患者资料中心
+│       └── architecture-nacos.png       #     Nacos 服务列表
 │
-├── legacy/
-│   └── ct-python/                  # ③ 实习初期原始 Python 工作站（对照保留）
+├── scripts/                             # Windows PowerShell 一键启停（README「30 秒上手」用）
+│   ├── start.ps1                        #   infra / python / hospital / ct / web 五段启动
+│   └── stop.ps1                         #   按端口回收 Java / Python 进程
 │
-├── docs/                           # 平台级设计文档 + 运行截图
-│   ├── images/                     #    README 配图
-│   ├── 01-platform-architecture.md #    总体架构、模块职责、数据模型
-│   ├── 02-business-flows.md        #    门诊全流程时序
-│   └── 03-roles-and-permissions.md #    角色与权限矩阵
+├── hospital-platform/                   # ① 云医院信息平台（Spring Cloud + Vue 3）
+│   ├── backend/                         #   Maven 多模块后端
+│   │   ├── pom.xml                      #     父 POM：依赖版本、模块聚合
+│   │   ├── docker-compose.yml           #     Postgres / Redis / Nacos / Sentinel 编排
+│   │   ├── postgres-init/init-dbs.sh    #     Postgres 容器首次启动建库建用户
+│   │   ├── Dockerfile.{auth,appointment,clinical,ct,gateway} # 五个服务镜像
+│   │   │
+│   │   ├── gateway-service/             #     网关 :8080 — 路由 / JWT / 限流
+│   │   │   └── com/neusoft/
+│   │   │       ├── GatewayApplication.java      # 启动类
+│   │   │       ├── config/CorsConfig.java       # 跨域
+│   │   │       ├── config/JacksonConfig.java    # JSON 序列化
+│   │   │       ├── filter/AuthGlobalFilter.java # JWT 校验 + 用户头透传
+│   │   │       ├── filter/RateLimitFilter.java  # 令牌桶限流
+│   │   │       ├── util/JwtUtil.java            # 令牌解析
+│   │   │       └── resources/application.yml    # 路由表、Nacos 7648
+│   │   │
+│   │   ├── auth-service/                #     认证与权限 :8081
+│   │   │   ├── src/main/java/com/neusoft/
+│   │   │   │   ├── AuthServiceApplication.java  # 启动类
+│   │   │   │   ├── controller/          # 8 个：Admin / Patient / Doctor / Cashier / Department / SettleCategory / Internal / Logout
+│   │   │   │   ├── service/             # 6 个：Admin / Patient / Doctor / Cashier / SettleCategory / TokenBlacklist
+│   │   │   │   ├── mapper/              # 6 个 MyBatis-Plus Mapper
+│   │   │   │   ├── entity/              # 6 个：User / Role / Department / DoctorInfo / PatientInfo / SettleCategory
+│   │   │   │   ├── dto/                 # 10 个登录、注册、改资料请求体
+│   │   │   │   ├── vo/                  # 4 个：AdminInfo / DoctorInfo / PatientInfo / SettleCategory
+│   │   │   │   ├── config/              # 7 个：Security / Redis / Sentinel / Jackson / MyBatis 等
+│   │   │   │   ├── interceptor/AuthInterceptor.java  # 登录态拦截
+│   │   │   │   ├── util/JwtUtil.java    # 签发与校验
+│   │   │   │   ├── exception/ApiException.java
+│   │   │   │   └── common/Result.java   # 统一响应
+│   │   │   └── resources/
+│   │   │       ├── application.yml      # 端口 8081、数据源、Nacos 7648
+│   │   │       └── sql/                 # db.sql 建表 + data/test-data/demo-data/seed-patients + 按日期迁移
+│   │   │
+│   │   ├── appointment-service/         #     预约挂号与收费 :8082
+│   │   │   ├── src/main/java/com/neusoft/
+│   │   │   │   ├── AppointmentServiceApplication.java
+│   │   │   │   ├── controller/          # 7 个：Booking / Doctor / AdminDashboard / AdminSchedule / RegistLevel / Settlement / Internal
+│   │   │   │   ├── service/             # 7 个：Appointment / Quota / Schedule / ScheduleAi / RegistLevel / Settlement / WaitingQueue
+│   │   │   │   ├── mapper/              # 5 个：Appointment / Schedule / RegistLevel / Settlement / WaitingQueue
+│   │   │   │   ├── entity/              # 5 个：Appointment / Schedule / RegistLevel / Settlement / WaitingQueue
+│   │   │   │   ├── dto/                 # 8 个挂号、排班、结算、退号请求体
+│   │   │   │   ├── vo/                  # 9 个：预约/排班/候诊/结算/退号等视图对象
+│   │   │   │   ├── config/              # 6 个：Redis / Sentinel / Jackson / MyBatis / Web
+│   │   │   │   └── interceptor/AuthInterceptor.java
+│   │   │   └── resources/sql/           # appointment.sql / settlement.sql / data / demo-data / test-data
+│   │   │
+│   │   ├── clinical-service/            #     临床业务 :8083 — 病历 / 处方 / 医技 / AI 诊断
+│   │   │   ├── src/main/java/com/neusoft/
+│   │   │   │   ├── ClinicalServiceApplication.java
+│   │   │   │   ├── controller/          # 3 个：Clinical（主）/ AdminDrug / InternalDrug
+│   │   │   │   ├── service/             # 7 个：MedicalRecord / Prescription / ExamOrder / DrugItem / Disease / ClinicalAi / AiDiagnosis
+│   │   │   │   ├── mapper/              # 7 个 MyBatis-Plus Mapper
+│   │   │   │   ├── entity/              # 7 个：病历、处方、检查申请、药品、疾病等
+│   │   │   │   ├── dto/                 # 8 个病历、处方、检查、AI 请求体
+│   │   │   │   ├── vo/                  # 9 个病历详情、处方、检查单、药品库存视图
+│   │   │   │   ├── config/              # 4 个：Jackson / MyBatis / Web / 全局异常
+│   │   │   │   └── interceptor/AuthInterceptor.java
+│   │   │   └── resources/sql/           # clinical.sql / ct-extension.sql / data / demo / test / 药品目录 / 按日期迁移
+│   │   │
+│   │   ├── ct-service/                  #     影像业务 :8098 — 对接 Python 影像服务
+│   │   │   ├── src/main/java/com/bababoyi/ctrebuild/
+│   │   │   │   ├── CtRebuildApplication.java
+│   │   │   │   ├── ai/                  # 14 个：AiController / AiService / InternalAiController / OpenAI 兼容客户端 / 用途枚举
+│   │   │   │   ├── auth/                # 7 个：拦截器、@DoctorAccess / @AdminAccess、当前用户上下文
+│   │   │   │   ├── config/              # 6 个：CORS / OpenAPI / WebMvc / Jackson / 全局异常
+│   │   │   │   ├── controller/          # 4 个：Case / Config / CtWorkbench / Health
+│   │   │   │   ├── medical/             # 4 个：病历实体、服务、控制器、记录模板
+│   │   │   │   ├── model/               # 7 个：响应体、病例摘要/详情、分页、标签投票
+│   │   │   │   ├── service/Cq500CatalogService.java   # CQ500 病例目录读取
+│   │   │   │   ├── settings/            # 3 个：AI 服务商配置（读写、DTO、控制器）
+│   │   │   │   └── workbench/           # 4 个：工作台 DTO、服务、控制器
+│   │   │   └── resources/application.yml # 端口 8098、Postgres、Python 8018
+│   │   │
+│   │   └── common-api/                  #     服务间共享：Feign 接口 + DTO
+│   │       └── com/neusoft/api/
+│   │           ├── dto/                 # 4 个：Appointment / Department / Doctor / Patient
+│   │           └── feign/               # 4 个：Auth / Appointment / Clinical / CtAi 客户端
+│   │
+│   ├── frontend/                        #   Vue 3 + TypeScript + Element Plus + Pinia（:3000）
+│   │   ├── index.html                   #   挂载点与标题
+│   │   ├── vite.config.ts               #   开发代理 /api → 网关 8080
+│   │   ├── package.json                 #   依赖与脚本
+│   │   ├── tsconfig*.json               #   TS 编译配置（app / node）
+│   │   └── src/
+│   │       ├── main.ts                  #   入口：路由、Pinia、Element Plus
+│   │       ├── App.vue                  #   根组件
+│   │       ├── router/index.ts          #   路由表：按角色分区 + 登录守卫
+│   │       ├── stores/user.ts           #   登录态、令牌、用户信息
+│   │       ├── stores/physician.ts      #   医生工作台状态（当前患者、病历草稿）
+│   │       ├── api/request.ts           #   Axios 实例：JWT、统一错误处理
+│   │       ├── api/requestControl.ts    #   重复请求取消
+│   │       ├── api/auth.ts              #   登录、注册、资料
+│   │       ├── api/admin.ts             #   管理端接口
+│   │       ├── api/appointment.ts       #   挂号、排班、收费接口
+│   │       ├── api/clinical.ts          #   病历、处方、检查、AI 接口
+│   │       ├── types/index.ts           #   全局类型定义
+│   │       ├── utils/patientInfo.ts     #   患者信息工具（脱敏、年龄换算）
+│   │       ├── style.css                #   全局设计系统：配色、按钮、表格、卡片
+│   │       ├── components/ai/TriageRiskCard.vue   # AI 导诊风险卡
+│   │       ├── assets/                  #   项目配图、印章、图标
+│   │       ├── layouts/                 #   9 个角色布局：Admin / Doctor / Patient / Physician / Check / Disposal / Inspection / Drugstore / Registration
+│   │       ├── views/auth/              #   3 个：Login / Register / DoctorRegister
+│   │       ├── views/admin/             #   9 个：控制台、医生/药品/排班管理、发药、检查申请、收费注册、AI 配置
+│   │       ├── views/patient/           #   8 个：首页、预约、我的预约、病历、费用、资料、AI 导诊、AI 对话
+│   │       ├── views/physician/         #   12 个：接诊、开处方、检查/检验/处置申请、结果、病史、患者中心
+│   │       ├── views/doctor/            #   5 个：工作台、候诊列表、接诊、AI 助手、CT 工作台
+│   │       ├── views/check/             #   4 个：检查申请、录入、管理、患者
+│   │       ├── views/inspection/        #   4 个：检验申请、录入、管理、患者
+│   │       ├── views/disposal/          #   4 个：处置申请、录入、管理、患者
+│   │       ├── views/registration/      #   5 个：现场挂号、挂号记录、收费、退费、费用管理
+│   │       ├── views/drugstore/         #   4 个：药库、药品、发药、出入库记录
+│   │       └── features/ct/             #   CT 工作台前端（与 ct-workbench 同源，随医院端一起打包）
+│   │           ├── App.vue              #     工作台根组件
+│   │           ├── api/client.js        #     影像服务接口封装
+│   │           ├── components/          #     14 个：视口、工具栏、侧栏、病历面板、模板按钮
+│   │           ├── components/ai/       #     3 个：影像 AI 分析 / 对话 / 面板
+│   │           ├── components/assistant/#     2 个：病历页签、报告草稿页签
+│   │           ├── components/imaging/  #     影像工作区
+│   │           ├── components/record/   #     5 个：病历编辑、模板库、历史、AI 润色
+│   │           ├── components/settings/ #     9 个：AI 服务商、影像显示、服务状态、安全等
+│   │           ├── modules/ai|imaging|lesion|tools/  # 叠加层、切片缓存、病灶状态、工具引擎
+│   │           ├── stores/              #   4 个：workstation / medicalRecord / aiAssistant / settings
+│   │           └── style.css            #   工作台样式 + hospital-theme.css 主题
+│   │
+│   └── database/                        #   跨服务数据脚本
+│       ├── sync_all_ct_patients_to_clinical.sql      # CT 患者同步到临床库
+│       └── rollback_sync_all_ct_patients_to_clinical.sql # 同步回滚
 │
-├── scripts/                        # 一键启动 / 停止、数据导入与修复（Windows PowerShell）
-│   ├── start.ps1                   #    infra / python / hospital / ct / web
-│   └── stop.ps1                    #    按端口回收进程
+├── ct-workbench/                        # ② CT 影像工作台（可独立部署）
+│   ├── backend/                         #   Spring Boot 服务 :8098
+│   │   └── src/main/java/com/bababoyi/ctrebuild/
+│   │       ├── CtRebuildApplication.java
+│   │       ├── ai/                      #   13 个：AI 控制器 / 服务 / OpenAI 兼容客户端 / 用途枚举
+│   │       ├── auth/                    #   4 个：拦截器、注解、当前用户上下文
+│   │       ├── config/                  #   5 个：CORS / OpenAPI / WebMvc / 全局异常
+│   │       ├── controller/              #   4 个：病例、配置、工作台、健康检查
+│   │       ├── medical/                 #   4 个：病历实体、服务、控制器、模板
+│   │       ├── model/                   #   7 个：响应体与病例模型
+│   │       ├── service/Cq500CatalogService.java   # CQ500 病例目录
+│   │       ├── settings/                #   3 个：AI 服务商配置
+│   │       └── workbench/               #   3 个：工作台 DTO、服务、控制器
+│   ├── frontend/                        #   Vue 3 工作站界面 :5173
+│   │   └── src/
+│   │       ├── App.vue / main.js        #   根组件与入口
+│   │       ├── api/client.js            #   后端接口封装
+│   │       ├── components/              #   15 个：视口网格、图像工具栏、研究侧栏、底部洞察面板…
+│   │       ├── components/ai/           #   3 个：影像 AI 分析 / 对话 / 面板
+│   │       ├── components/assistant/    #   2 个：病历页签、报告草稿页签
+│   │       ├── components/imaging/      #   影像工作区
+│   │       ├── components/patient/      #   患者工作区
+│   │       ├── components/record/       #   5 个：病历编辑、模板库、历史记录、AI 润色
+│   │       ├── components/settings/     #   9 个：AI 服务商、影像显示、数据安全、服务状态、模板…
+│   │       ├── modules/ai/              #   叠加层引擎、风险等级
+│   │       ├── modules/imaging/         #   解剖定位、切片 ObjectURL 缓存
+│   │       ├── modules/lesion/          #   病灶状态管理
+│   │       ├── modules/tools/           #   工具引擎、工具配置、工具状态
+│   │       ├── stores/                  #   4 个：workstation / medicalRecord / aiAssistant / settings
+│   │       ├── style.css                #   工作台全局样式
+│   │       └── styles/hospital-theme.css#   医院端一致的视觉主题
+│   ├── python-service/                  #   FastAPI 影像服务 :8018
+│   │   ├── requirements.txt             #   fastapi / uvicorn / SimpleITK / numpy
+│   │   └── src/ct_rebuild_service/
+│   │       ├── main.py                  #   路由：切片、MPR、重建、分割、分割掩码
+│   │       ├── imaging.py               #   DICOM 读入、重采样、MPR/重建计算
+│   │       ├── paths.py                 #   体数据根目录解析
+│   │       └── trame_ct_service.py      #   trame 3D 渲染服务
+│   ├── database/                        #   hospital_ct 库
+│   │   ├── schema.sql                   #   建表
+│   │   ├── data.sql                     #   演示数据（病例、Study、报告）
+│   │   ├── bind_current_patient_lumbar_ct.sql  # 病例与患者绑定
+│   │   └── migrations/                  #   001 影像来源 / 002 检查部位 / 003 病历处置字段
+│   ├── docs/                            #   01 架构 … 10 运行手册（编号文档）
+│   ├── scripts/                         #   Linux 脚本：postgres 初始化、python/backend/frontend 启停、清理、打包
+│   └── ct-data/                         #   影像样例挂载点（体数据不入库、不入 Git）
 │
-└── README.md
+└── legacy/                              # ③ 实习初期原始 Python 工作站（对照保留）
+    └── ct-python/
+        ├── pyproject.toml               #   包定义
+        ├── requirements.txt             #   依赖
+        ├── scripts/                     #   check_env.sh、run_workstation.sh
+        └── src/ct_workstation/
+            ├── app.py                   #   trame 主界面
+            ├── paths.py                 #   数据路径
+            ├── tools/read_ct_with_simpleitk.py   # 读 CT
+            └── viewers/                 #   head_ct_vtk_viewer.py、trame_ct_service.py
 ```
 
 命名约定：目录一律 kebab-case，文档一律 `NN-topic.md` 编号排序，前端源码保持 `src/{api,components,views,stores}` 既有风格，后端保持 Maven 模块平铺。

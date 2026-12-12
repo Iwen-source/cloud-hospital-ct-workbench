@@ -245,6 +245,9 @@ CREATE TABLE IF NOT EXISTS medical_record (
     past_history TEXT,
     diagnosis TEXT,
     ai_suggestion JSONB,
+    proposal TEXT,
+    cure TEXT,
+    careful TEXT,
     status VARCHAR(20) DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'COMPLETED', 'SUBMITTED', 'REVIEWED', 'FINALIZED', 'REJECTED')),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP

@@ -41,11 +41,23 @@ start http://127.0.0.1:3000   # 智慧医院管理系统（登录页）
 
 ## 🖼 运行效果
 
-| CT 智能影像工作台 · http://127.0.0.1:5173 | 智慧医院管理系统 · http://127.0.0.1:3000 |
-| :---: | :---: |
-| ![CT 工作台](docs/images/ct-workbench.png) | ![医院登录页](docs/images/hospital-login.png) |
+**① CT 智能影像工作台** — CQ500 真实病例的三视图阅片、病灶标记与右侧分析面板：
 
-> 左图：CQ500 真实病例的横断位 / 冠状位 / 矢状位三视图、病灶标记与右侧分析面板；右图：医院端登录页的演示账号快捷入口。
+![CT 工作台](docs/images/ct-workbench.png)
+
+**② 患者资料中心** — 以患者为主线聚合病历、检查申请、影像 Study 与 AI 导诊分析：
+
+![患者资料中心](docs/images/ct-patient-detail.png)
+
+**③ 智慧医院管理系统** — 管理控制台、预约挂号（含 AI 导诊），以及 Nacos 服务注册状态：
+
+| 管理控制台 | 预约挂号 + AI 导诊 |
+| :---: | :---: |
+| ![管理控制台](docs/images/hospital-admin-dashboard.png) | ![预约挂号](docs/images/hospital-patient-book.png) |
+| **Nacos 服务列表** | **医院端登录页** |
+| ![Nacos](docs/images/architecture-nacos.png) | ![登录页](docs/images/hospital-login.png) |
+
+> 截图均来自本机全栈真实运行环境：医院端 Vue 3 + Element Plus，CT 端 Vue 3 + Vite，后端 6 个微服务全部在 Nacos 注册、经网关 8080 路由，影像服务读取 CQ500 真实 DICOM 数据。
 
 ---
 
@@ -355,6 +367,7 @@ $env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
 | [docs/01-platform-architecture.md](docs/01-platform-architecture.md) | 微服务拓扑、模块职责、数据模型、接口约定 |
 | [docs/02-business-flows.md](docs/02-business-flows.md) | 挂号 → 就诊 → 检查 → 结算主流程 |
 | [docs/03-roles-and-permissions.md](docs/03-roles-and-permissions.md) | 角色、菜单与接口权限矩阵 |
+| [作者自述.md](作者自述.md) | 实习期间做了什么、踩过的坑、技术收获 |
 | [ct-workbench/docs/](ct-workbench/docs/) | 工作台架构、API、数据库、集成方案、部署与运维手册 |
 | [hospital-platform/backend/README.md](hospital-platform/backend/README.md) | 医院后端构建与容器化说明 |
 | [hospital-platform/frontend/README.md](hospital-platform/frontend/README.md) | 医院前端开发说明 |
@@ -376,6 +389,7 @@ $env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
 
 ## 📝 说明
 
+- 项目的来龙去脉、我在实习中具体做了什么、踩过的坑，写在 [作者自述](作者自述.md) 里，欢迎对照阅读。
 - 项目为个人实习与课程实践的整合成果，业务数据均为脱敏演示数据。
 - 影像样例数据不随仓库分发，需按上述配置自行指向本地数据目录。
 - 若只想体验影像工作站，可只启动 `ct-workbench`（`.\scripts\start.ps1 -Only infra; .\scripts\start.ps1 -Only python; .\scripts\start.ps1 -Only ct; .\scripts\start.ps1 -Only web`）。

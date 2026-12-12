@@ -4,8 +4,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "ct")
 public class CtProperties {
-    private String dataRoot = "/media/qiqi/P7000Z/WorkStation/bababoyi/CT_restruct/ct_data";
-    private String pythonDataRoot = "/media/qiqi/P7000Z/WorkStation/bababoyi/CT_restruct/ct_data";
+    private String dataRoot = "./ct-data";
+    private String pythonDataRoot = "./ct-data";
     private String pythonServiceUrl = "http://127.0.0.1:8018";
     private String pythonPublicUrl = "http://127.0.0.1:8018";
     private String frontendDevUrl = "http://127.0.0.1:5173";

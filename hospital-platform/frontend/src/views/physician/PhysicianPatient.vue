@@ -18,12 +18,27 @@
         </div>
       </template>
 
+      <div v-if="viewMode === 'waiting'" class="list-hint">
+        今日待诊 {{ todayRows.length }} 人<template v-if="otherWaiting.length"> · 另有 {{ otherWaiting.length }} 人为非今日预约，可在「所有患者」查看</template>
+      </div>
+
       <el-table :data="filteredPatients" stripe empty-text="暂无患者">
-        <el-table-column prop="appointmentId" label="挂号ID" width="120" />
-        <el-table-column prop="patientName" label="患者姓名" min-width="120" />
-        <el-table-column prop="visitNumber" label="序号" width="60" />
+        <el-table-column prop="visitNumber" label="序号" width="70" align="center" />
+        <el-table-column label="患者" min-width="150">
+          <template #default="{ row }">
+            <div class="patient-cell">
+              <span class="patient-name">{{ row.patientName }}</span>
+              <span class="patient-meta">{{ row.gender || '-' }} · {{ row.age ? row.age + '岁' : '-' }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="appointmentId" label="挂号单号" min-width="130">
+          <template #default="{ row }">
+            <span class="appointment-code">#{{ String(row.appointmentId || '').slice(-6) }}</span>
+          </template>
+        </el-table-column>
         <el-table-column prop="workDate" label="就诊日期" min-width="120" />
-        <el-table-column prop="sourceType" label="来源" width="80">
+        <el-table-column prop="sourceType" label="来源" width="90">
           <template #default="{ row }">
             <el-tag :type="row.sourceType === 'ONLINE' ? 'success' : 'warning'" size="small" effect="plain">
               {{ row.sourceType === 'ONLINE' ? '线上' : '线下' }}
@@ -35,7 +50,6 @@
             <el-tag :type="getStatusType(row.status)">{{ getStatusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="bookedAt" label="挂号时间" min-width="180" />
         <el-table-column label="操作" min-width="280">
           <template #default="{ row }">
             <el-button type="warning" size="small" :loading="callingId === row.appointmentId" @click="handleCall(row)" v-if="canCall(row.status)">叫号</el-button>
@@ -77,12 +91,21 @@ const searchKeyword = ref('')
 const viewMode = ref('waiting')
 const patients = ref<any[]>([])
 
+function todayKey() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+const todayRows = computed(() => patients.value.filter(p => String(p.workDate || '').slice(0, 10) === todayKey()))
+const otherWaiting = computed(() => patients.value.filter(p => String(p.workDate || '').slice(0, 10) !== todayKey()))
+
 const filteredPatients = computed(() => {
-  if (!searchKeyword.value) return patients.value
+  const base = viewMode.value === 'waiting' ? todayRows.value : patients.value
+  if (!searchKeyword.value) return base
   const keyword = searchKeyword.value.toLowerCase()
-  return patients.value.filter(p => 
-    p.patientName?.toLowerCase().includes(keyword)
-  )
+  return base.filter(p => p.patientName?.toLowerCase().includes(keyword))
 })
 
 function getStatusType(status: string) {
@@ -421,6 +444,35 @@ onMounted(() => {
   margin-top: 6px;
   color: #64748b;
   font-size: 12px;
+}
+.list-hint {
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(0, 150, 199, 0.07);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.patient-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.patient-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.patient-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.appointment-code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--bg-subtle, #f4f8fb);
+  padding: 2px 8px;
+  border-radius: 999px;
 }
 </style>
     imagingEntryType: 'CURRENT_VISIT',

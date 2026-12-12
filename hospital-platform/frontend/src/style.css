@@ -981,44 +981,6 @@ body,
   color: transparent;
 }
 
-/* 快捷操作：横向磁贴 + 箭头 */
-.dashboard-card .action-item {
-  flex-direction: row !important;
-  justify-content: flex-start !important;
-  align-items: center !important;
-  gap: 14px !important;
-  padding: 16px 18px !important;
-  position: relative;
-  text-align: left;
-}
-
-.dashboard-card .action-item .action-icon {
-  width: 44px !important;
-  height: 44px !important;
-  border-radius: 12px !important;
-  flex-shrink: 0;
-}
-
-.dashboard-card .action-item span {
-  font-size: 15px !important;
-}
-
-.dashboard-card .action-item::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  border-top: 2px solid #bcd2df;
-  border-right: 2px solid #bcd2df;
-  transform: rotate(45deg);
-  transition: border-color 0.2s ease, transform 0.2s ease;
-}
-
-.dashboard-card .action-item:hover::after {
-  border-color: var(--primary);
-  transform: translateX(3px) rotate(45deg);
-}
-
 /* 系统信息：更轻的分隔 */
 .dashboard-card .el-descriptions__label {
   color: var(--ink-500);

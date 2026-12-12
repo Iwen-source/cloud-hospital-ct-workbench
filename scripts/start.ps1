@@ -21,6 +21,11 @@ $LogDir = Join-Path $Root 'logs'
 $Backend = Join-Path $Root 'hospital-platform\backend'
 $CtRoot = Join-Path $Root 'ct-workbench'
 
+# 本机原生运行时（PostgreSQL / Redis / Nacos）；Docker 容器与本机端口冲突时使用
+$Runtime = if ($env:CT_RUNTIME_DIR) { $env:CT_RUNTIME_DIR } else { 'D:\DeepSeek Harness\workspace\runtime' }
+# Windows 保留端口段包含 9848（Nacos 2.x 的 gRPC 端口），因此 Nacos 主端口用 8548
+$NacosPort = if ($env:CT_NACOS_PORT) { [int]$env:CT_NACOS_PORT } else { 8548 }
+
 # 影像数据真实存放目录（仓库内、不入库）
 $DataStore = Join-Path $Root 'legacy\ct-python\data'
 # Windows 下 SimpleITK 无法打开含中文的路径，而项目目录名含中文，
@@ -39,6 +44,10 @@ if (-not (Test-Path $DataDir)) {
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 function Write-Step($Message) { Write-Host "[start] $Message" -ForegroundColor Cyan }
+
+function Test-Port([int]$Port) {
+    return [bool](Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+}
 
 function Wait-Port([int]$Port, [int]$TimeoutSec = 180, [string]$Name = 'service') {
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
@@ -69,11 +78,40 @@ function Start-JavaService([string]$Name, [string]$Jar, [string]$WorkDir, [hasht
 }
 
 function Start-Infra {
-    Write-Step '启动基础设施容器：postgres / redis / nacos / sentinel-dashboard'
-    Push-Location $Backend
-    try { docker compose up -d postgres redis nacos sentinel-dashboard | Out-Host } finally { Pop-Location }
-    Wait-Port 5432 180 'postgres' | Out-Null
-    Wait-Port 8848 240 'nacos' | Out-Null
+    # 优先使用本机原生 PG / Redis / Nacos（端口已被占用说明已在运行）
+    if (Test-Port 5432) { Write-Step 'PostgreSQL 已在运行 (5432)' }
+    elseif (Test-Path (Join-Path $Runtime 'pgsql\bin\pg_ctl.exe')) {
+        & (Join-Path $Runtime 'pgsql\bin\pg_ctl.exe') -D (Join-Path $Runtime 'pgdata') -l (Join-Path $Runtime 'pg.log') start | Out-Host
+        Wait-Port 5432 60 'postgres' | Out-Null
+    } else { Write-Warning '未找到本机 PostgreSQL，请启动 Docker Desktop 后执行：docker compose up -d postgres' }
+
+    if (Test-Port 6379) { Write-Step 'Redis 已在运行 (6379)' }
+    elseif (Test-Path (Join-Path $Runtime 'redis\redis-server.exe')) {
+        Start-Process -FilePath (Join-Path $Runtime 'redis\redis-server.exe') `
+            -ArgumentList '--port', '6379', '--bind', '127.0.0.1', '--requirepass', '123456', '--appendonly', 'no' `
+            -WorkingDirectory (Join-Path $Runtime 'redis') -WindowStyle Hidden | Out-Null
+        Wait-Port 6379 30 'redis' | Out-Null
+    } else { Write-Warning '未找到本机 Redis' }
+
+    if (Test-Port $NacosPort) { Write-Step "Nacos 已在运行 ($NacosPort)" }
+    elseif (Test-Path (Join-Path $Runtime 'nacos\bin\startup.cmd')) {
+        Write-Step "启动 Nacos（$NacosPort）"
+        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "`"$(Join-Path $Runtime 'nacos\bin\startup.cmd')`" -m standalone" `
+            -WorkingDirectory (Join-Path $Runtime 'nacos\bin') -WindowStyle Hidden `
+            -RedirectStandardOutput (Join-Path $LogDir 'nacos.log') -RedirectStandardError (Join-Path $LogDir 'nacos.log.err') | Out-Null
+        Wait-Port $NacosPort 120 'nacos' | Out-Null
+    } else { Write-Warning "未找到本机 Nacos，医院后端将无法通过网关互访" }
+
+    # Sentinel 控制台（可选，仅监控）
+    if (-not (Test-Port 9090)) {
+        try {
+            docker start hospital-sentinel 2>$null | Out-Null
+            if (-not (Test-Port 9090)) {
+                docker run -d --name hospital-sentinel -p 9090:8858 bladex/sentinel-dashboard:1.8.7 | Out-Null
+            }
+            Wait-Port 9090 60 'sentinel' | Out-Null
+        } catch { Write-Warning "Sentinel 控制台未启动：$($_.Exception.Message)" }
+    } else { Write-Step 'Sentinel 控制台已在运行 (9090)' }
 }
 
 function Start-Python {
@@ -100,6 +138,7 @@ function Start-Hospital {
         SPRING_DATASOURCE_USERNAME = 'user'
         SPRING_DATASOURCE_PASSWORD = 'root'
         SPRING_DATA_REDIS_PASSWORD = '123456'
+        SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR = "localhost:$NacosPort"
     }
     Start-JavaService 'hospital-auth' (Join-Path $Backend 'auth-service\target\auth-service-1.0-SNAPSHOT.jar') $Backend $common | Out-Null
     Start-JavaService 'hospital-appointment' (Join-Path $Backend 'appointment-service\target\appointment-service-1.0-SNAPSHOT.jar') $Backend $common | Out-Null
@@ -151,11 +190,11 @@ switch ($Only) {
     'all' { Start-Infra; Start-Python; Start-Hospital; Start-Ct; Start-Web }
 }
 
-Write-Step '完成。日志目录：' $LogDir
+Write-Step "完成。日志目录：$LogDir"
 Write-Host @"
   医院前端   http://127.0.0.1:3000
   网关       http://127.0.0.1:8080
   CT 工作台  http://127.0.0.1:5173  (后端 8098)
   影像服务   http://127.0.0.1:8018/api/health
-  Nacos      http://127.0.0.1:8848/nacos
+  Nacos      http://127.0.0.1:8548/nacos   (账号 nacos / nacos)
 "@

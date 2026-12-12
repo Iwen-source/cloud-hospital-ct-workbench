@@ -59,7 +59,7 @@ flowchart LR
     subgraph INFRA["基础设施"]
         PG[("PostgreSQL 16")]
         RD[("Redis 7")]
-        NC["Nacos 2.4.3 :8848"]
+        NC["Nacos 2.4.3 :8548"]
         SN["Sentinel :9090"]
     end
 
@@ -167,11 +167,11 @@ cd ..\..\ct-workbench\backend  ; mvn -DskipTests package
 npm --prefix hospital-platform\frontend install
 npm --prefix ct-workbench\frontend install
 
-# 3. 启动全部：容器 → 影像服务 → 医院后端 → CT 工作台 → 两个前端
+# 3. 启动全部：基础设施 → 影像服务 → 医院后端 → CT 工作台 → 两个前端
 .\scripts\start.ps1
 
 # 只启动其中一部分
-.\scripts\start.ps1 -Only infra      # Postgres / Redis / Nacos / Sentinel
+.\scripts\start.ps1 -Only infra      # Postgres / Redis / Nacos（+ Sentinel 控制台）
 .\scripts\start.ps1 -Only python     # Python 影像服务（:8018）
 .\scripts\start.ps1 -Only hospital   # 医院后端四服务 + 网关
 .\scripts\start.ps1 -Only ct         # CT 工作台后端（:8098）
@@ -180,6 +180,8 @@ npm --prefix ct-workbench\frontend install
 # 停止
 .\scripts\stop.ps1
 ```
+
+> **本机 Windows 说明**：Windows 保留端口段（`netsh interface ipv4 show excludedportrange`）会占住 9756–9855，Nacos 2.x 的 gRPC 端口 9848 因此无法监听，所以本机把 Nacos 主端口改为 **8548**（gRPC 9548/9549），脚本会自动把 `SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR` 传给各服务；需要换端口时用环境变量 `CT_NACOS_PORT` 覆盖。若要完全复刻默认端口，可在以管理员身份修改保留端口段后把 Nacos 改回 8848。
 
 ### 方式二：分步手动启动
 
@@ -228,7 +230,7 @@ npm --prefix ct-workbench/frontend run dev          # :5173
 | 统一网关 | http://127.0.0.1:8080 |
 | CT 工作台 | http://127.0.0.1:5173 |
 | 影像服务健康检查 | http://127.0.0.1:8018/api/health |
-| Nacos 控制台 | http://127.0.0.1:8848/nacos |
+| Nacos 控制台 | http://127.0.0.1:8548/nacos （nacos / nacos） |
 | Sentinel 控制台 | http://127.0.0.1:9090 |
 
 ---
@@ -264,13 +266,14 @@ $env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
 
 | # | 检查项 | 期望结果 |
 | --- | --- | --- |
-| 1 | `docker compose ps` | postgres / redis / nacos / sentinel 均 healthy 或 running |
+| 1 | `docker ps`（或本机原生进程） | sentinel 容器运行中；5432/6379/8548 端口监听（原生 PG / Redis / Nacos） |
 | 2 | `psql -U user -d auth_db -c "\dt"` | 输出 `users`、`roles` 等业务表 |
 | 3 | `curl 127.0.0.1:8018/api/health` | `{"status":"UP","dataRootConfigured":true}` |
 | 4 | 五个后端日志出现 `Started XxxApplication` | 8080/8082/8083/8088/8089 全部监听 |
-| 5 | `curl 127.0.0.1:8080/api/v1/auth-service/patient/login` | 返回 `code=200` 与 JWT token |
-| 6 | `curl 127.0.0.1:8098/api/workbench/patients` | 返回患者列表（缺失时为 503，先跑迁移脚本） |
-| 7 | 浏览器打开 3000 / 5173 | 医院前端与 CT 工作台正常渲染 |
+| 5 | `127.0.0.1:8548/nacos` 服务列表 | 出现 auth/appointment/clinical/ct/gateway 五个服务 |
+| 6 | `curl 127.0.0.1:8080/api/v1/auth-service/doctor/login` | 返回 `code=200` 与 JWT token（演示账号 13800138001 / 123456） |
+| 7 | `curl 127.0.0.1:8098/api/workbench/patients` | 返回患者列表（缺失时为 503，先跑迁移脚本） |
+| 8 | 浏览器打开 3000 / 5173 | 医院前端与 CT 工作台正常渲染 |
 
 ---
 

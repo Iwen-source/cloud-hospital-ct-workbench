@@ -315,7 +315,10 @@ function demoLogin(role: string) {
 .login-page {
   display: flex;
   min-height: 100vh;
-  background: linear-gradient(135deg, #E8F4F8 0%, #D1E8F5 100%);
+  background:
+    radial-gradient(900px 600px at 78% 18%, rgba(0, 150, 199, 0.1), transparent 60%),
+    radial-gradient(700px 500px at 20% 82%, rgba(2, 62, 138, 0.08), transparent 62%),
+    linear-gradient(135deg, #eef7fa 0%, #e2f1f8 55%, #dceef7 100%);
 }
 
 /* ===== Brand Panel ===== */
@@ -323,7 +326,7 @@ function demoLogin(role: string) {
   position: relative;
   display: none;
   overflow: hidden;
-  background: linear-gradient(135deg, #1A7FBF 0%, #0D6B9B 100%);
+  background: linear-gradient(140deg, #0a76a8 0%, #075c86 60%, #05496b 100%);
   color: #fff;
 }
 
@@ -448,11 +451,13 @@ function demoLogin(role: string) {
 
 .form-card {
   width: 100%;
-  max-width: 420px;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
-  padding: 40px 36px;
+  max-width: 428px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  border-radius: 20px;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 44px 80px -56px rgba(15, 23, 42, 0.55);
+  padding: 40px 38px;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -462,9 +467,10 @@ function demoLogin(role: string) {
 }
 
 .form-title {
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 700;
-  color: #1e293b;
+  letter-spacing: -0.02em;
+  color: #0f172a;
   margin-bottom: 6px;
 }
 
@@ -502,9 +508,9 @@ function demoLogin(role: string) {
 }
 
 .role-card.active {
-  border: 2px solid #2EA8E5;
-  background: #f0f9ff;
-  box-shadow: 0 0 0 3px rgba(46, 168, 229, 0.08);
+  border: 1.5px solid #0096c7;
+  background: #f2fafd;
+  box-shadow: 0 0 0 3px rgba(0, 150, 199, 0.1);
 }
 
 .role-avatar {
@@ -559,9 +565,9 @@ function demoLogin(role: string) {
 
 .input-group {
   position: relative;
-  height: 52px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  height: 50px;
+  border: 1px solid #dfe8ee;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   padding: 0 14px;
@@ -571,8 +577,8 @@ function demoLogin(role: string) {
 }
 
 .input-group.active {
-  border-color: #2EA8E5;
-  box-shadow: 0 0 0 3px rgba(46, 168, 229, 0.1);
+  border-color: #0096c7;
+  box-shadow: 0 0 0 3px rgba(0, 150, 199, 0.12);
 }
 
 .input-group > .el-icon {
@@ -655,8 +661,9 @@ function demoLogin(role: string) {
   width: 100%;
   height: 46px;
   border: none;
-  border-radius: 8px;
-  background: #2EA8E5;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0aa7dc 0%, #0096c7 100%);
+  box-shadow: 0 10px 22px -14px rgba(0, 150, 199, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   color: #fff;
   font-size: 15px;
   font-weight: 600;

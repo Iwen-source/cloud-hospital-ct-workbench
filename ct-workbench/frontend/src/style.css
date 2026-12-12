@@ -2734,3 +2734,322 @@ textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ==========================================================================
+   界面精修层（2026-12）— 仅覆盖表现，不改动任何业务与交互逻辑
+   ========================================================================== */
+:root {
+  --line: #e5edf3;
+  --line-soft: #eef4f8;
+  --ink-900: #0f172a;
+  --ink-700: #334155;
+  --ink-500: #64748b;
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -22px rgba(15, 23, 42, 0.35);
+  --radius-card: 14px;
+}
+
+body {
+  font-family: "Inter", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--ink-900);
+}
+
+.app-body,
+.workspace {
+  background:
+    radial-gradient(1200px 500px at 12% -10%, rgba(0, 150, 199, 0.05), transparent 60%),
+    #f4f8fa;
+}
+
+/* 顶栏：更轻的横向层次 */
+.app-header {
+  min-height: 62px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdfe 100%);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.logo-mark {
+  background: linear-gradient(140deg, #0aa7dc 0%, #0096c7 55%, #007aa3 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 14px -8px rgba(0, 150, 199, 0.7);
+}
+
+.header-brand strong,
+.panel-header strong {
+  letter-spacing: -0.01em;
+}
+
+.header-brand small {
+  color: var(--ink-500);
+}
+
+/* 左侧导航 */
+.side-nav {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft);
+}
+
+.nav-item {
+  color: var(--ink-700);
+  border-radius: 10px;
+}
+
+.nav-item span {
+  font-weight: 500;
+}
+
+.nav-item:hover {
+  color: #007aa3;
+  background: #eff9fc;
+}
+
+.nav-item.active,
+.nav-item.active:hover {
+  background: linear-gradient(140deg, #0aa7dc 0%, #0096c7 100%);
+  box-shadow: 0 10px 20px -12px rgba(0, 150, 199, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.nav-item.opened:not(.active) {
+  color: #007aa3;
+  background: #eff9fc;
+  outline: 1px solid rgba(0, 150, 199, 0.28);
+}
+
+.opened-dot {
+  background: #0096c7;
+}
+
+/* 内容区 */
+.workspace {
+  padding: 14px 16px 22px;
+}
+
+.study-hero h1 {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-900);
+}
+
+.case-summary__label {
+  color: var(--ink-500);
+}
+
+/* 卡片/面板统一 */
+.panel,
+.toolbox-panel,
+.study-card,
+.ai-panel,
+.settings-panel,
+.settings-sidebar,
+.patient-card,
+.status-alert,
+.volume-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft);
+}
+
+.panel-header {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+/* 浮动工具条 */
+.image-toolbar {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 30px -26px rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(6px);
+}
+
+.toolbar-tool {
+  border-radius: 8px;
+  color: var(--ink-700);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.toolbar-tool:hover {
+  color: #007aa3;
+  background: #eff9fc;
+}
+
+.toolbar-tool.active {
+  color: #ffffff;
+  background: linear-gradient(180deg, #0aa7dc, #0096c7);
+  box-shadow: 0 6px 14px -8px rgba(0, 150, 199, 0.8);
+}
+
+/* 患者列表 */
+.patient-list-item {
+  border-radius: 10px;
+  transition: background 0.16s ease;
+}
+
+.patient-list-item.active {
+  background: #eef9fc;
+  box-shadow: inset 3px 0 0 #0096c7;
+}
+
+/* Element Plus 统一 */
+.el-button {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.el-button--primary {
+  background: linear-gradient(180deg, #0aa7dc 0%, #0096c7 100%);
+  border-color: #0096c7;
+  box-shadow: 0 8px 18px -14px rgba(0, 150, 199, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.el-button--primary:hover {
+  background: linear-gradient(180deg, #00b0e4 0%, #00a3d6 100%);
+  border-color: #00a3d6;
+}
+
+.el-button--primary:active {
+  transform: translateY(1px);
+}
+
+.el-button.is-text,
+.el-button--text {
+  color: #007aa3;
+}
+
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper,
+.el-input-number .el-input__wrapper {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--line) inset;
+}
+
+.el-input__wrapper:hover,
+.el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px #bacee0 inset;
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused,
+.el-textarea__inner:focus {
+  box-shadow: 0 0 0 1px #0096c7 inset, 0 0 0 3px rgba(0, 150, 199, 0.12);
+}
+
+.el-table {
+  --el-table-border-color: var(--line-soft);
+  --el-table-header-bg-color: #f6fafc;
+  --el-table-row-hover-bg-color: #f4fbfd;
+  font-size: 13px;
+}
+
+.el-table th.el-table__cell {
+  background: #f6fafc !important;
+  color: var(--ink-500) !important;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.el-table .cell {
+  line-height: 1.5;
+}
+
+.el-dialog {
+  border-radius: 16px;
+  box-shadow: 0 32px 80px -40px rgba(15, 23, 42, 0.55);
+}
+
+.el-dialog__title {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ink-900);
+}
+
+.el-tag {
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.el-message-box {
+  border-radius: 14px;
+}
+
+.el-message {
+  border-radius: 10px;
+}
+
+.el-pagination button,
+.el-pagination .el-pager li {
+  border-radius: 7px;
+}
+
+/* 滚动条 */
+.side-nav::-webkit-scrollbar,
+.workspace::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.side-nav::-webkit-scrollbar-thumb,
+.workspace::-webkit-scrollbar-thumb {
+  background: #cfdbe6;
+  border-radius: 6px;
+}
+
+.side-nav::-webkit-scrollbar-thumb:hover,
+.workspace::-webkit-scrollbar-thumb:hover {
+  background: #b3c5d6;
+}
+
+.case-table + .el-pagination {
+  margin-top: 10px;
+  justify-content: center;
+}
+
+.side-card .el-pagination {
+  padding: 2px 0;
+}
+
+.side-card .el-pagination .el-pager li,
+.side-card .el-pagination button {
+  min-width: 26px;
+  height: 26px;
+  line-height: 26px;
+  border-radius: 7px;
+  font-size: 12.5px;
+}
+
+/* 建设中占位页：收窄卡片，避免大片空白 */
+.module-placeholder .module-panel {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 20px 24px 8px;
+}
+
+.module-placeholder .el-empty {
+  padding: 40px 0 28px;
+}
+
+.module-placeholder .el-empty__image {
+  width: 120px;
+}
+
+.module-placeholder .settings-panel-header {
+  margin-bottom: 8px;
+}
+
+.module-placeholder .settings-panel-header h2 {
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+
+/* 病例/病历表格底部渐隐，弱化半行截断 */
+.case-table .el-table__body-wrapper {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent 100%);
+}

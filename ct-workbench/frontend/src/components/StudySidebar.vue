@@ -45,7 +45,7 @@
         <el-table
           class="case-table"
           :data="store.records"
-          height="260"
+          height="241"
           size="small"
           highlight-current-row
           @row-click="(row) => openRecord(row.recordId)"
@@ -82,7 +82,7 @@
         <el-table
           class="case-table"
           :data="store.cases"
-          height="230"
+          height="211"
           size="small"
           highlight-current-row
           :row-class-name="caseRowClass"

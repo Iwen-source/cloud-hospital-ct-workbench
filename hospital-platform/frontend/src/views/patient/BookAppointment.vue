@@ -8,7 +8,7 @@
           <template #header>
             <span>选择科室与医生</span>
           </template>
-          <el-form :model="queryForm" label-width="100px">
+          <el-form :model="queryForm" label-position="top">
             <el-row :gutter="20">
               <el-col :xs="24" :sm="12" :md="6">
                 <el-form-item label="科室">

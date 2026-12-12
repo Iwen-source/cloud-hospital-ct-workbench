@@ -20,7 +20,22 @@ $Root = Split-Path -Parent $PSScriptRoot
 $LogDir = Join-Path $Root 'logs'
 $Backend = Join-Path $Root 'hospital-platform\backend'
 $CtRoot = Join-Path $Root 'ct-workbench'
-$DataDir = Join-Path $Root 'legacy\ct-python\data'
+
+# 影像数据真实存放目录（仓库内、不入库）
+$DataStore = Join-Path $Root 'legacy\ct-python\data'
+# Windows 下 SimpleITK 无法打开含中文的路径，而项目目录名含中文，
+# 因此对外统一使用 ASCII 目录联接（Junction）指向数据目录。
+$DataDir = 'E:\ctdata'
+if (-not (Test-Path $DataDir)) {
+    New-Item -ItemType Directory -Force -Path $DataStore | Out-Null
+    try {
+        New-Item -ItemType Junction -Path $DataDir -Target $DataStore -ErrorAction Stop | Out-Null
+        Write-Step "已创建影像数据联接 $DataDir -> $DataStore"
+    } catch {
+        Write-Warning "创建目录联接 $DataDir 失败：$($_.Exception.Message)"
+    }
+}
+
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 function Write-Step($Message) { Write-Host "[start] $Message" -ForegroundColor Cyan }

@@ -257,6 +257,7 @@ CREATE TABLE IF NOT EXISTS exam_order (
     record_id BIGINT NOT NULL REFERENCES medical_record(record_id) ON DELETE CASCADE,
     exam_item_id BIGINT,
     item_name VARCHAR(100) NOT NULL,
+    exam_position VARCHAR(255),
     exam_notes TEXT,
     status VARCHAR(20) DEFAULT 'ORDERED' CHECK (status IN ('ORDERED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')),
     ordered_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

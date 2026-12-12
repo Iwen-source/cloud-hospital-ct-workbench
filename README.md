@@ -133,7 +133,7 @@ flowchart LR
 │   ├── 02-business-flows.md        #    门诊全流程时序
 │   └── 03-roles-and-permissions.md #    7 类角色与权限矩阵
 │
-├── scripts/                        # 一键启动 / 停止（Windows PowerShell）
+├── scripts/                        # 一键启动 / 停止、数据导入与修复（Windows PowerShell）
 │   ├── start.ps1                   #    infra / python / hospital / ct / web
 │   └── stop.ps1                    #    按端口回收进程
 │
@@ -192,6 +192,13 @@ cd hospital-platform/backend/scripts && ./init-dbs.sh
 
 # CT 工作台库结构变更（工作台接口缺列会返回 503）
 psql -h 127.0.0.1 -U user -d hospital_ct -f ct-workbench/database/migrations/001_add_imaging_source_columns.sql
+psql -h 127.0.0.1 -U user -d hospital_ct -f ct-workbench/database/migrations/002_add_exam_order_exam_position.sql
+
+# 影像数据：CQ500 样例与工作台患者数据（Windows，需先启动 PostgreSQL）
+.\scripts\import-cq500.ps1 -DataDir E:\ctdata     # 导入 CQ500 volume/mask 到 E:\ctdata
+.\scripts\fix-nifti-orientation.py               # 修正 NIfTI 方向（仅首次）
+.\scripts\prune-artifact-masks.py                # 清理伪影掩膜
+.\scripts\seed-workbench-patients.ps1            # 从 clinical_db 补齐工作台患者/检查/影像登记
 
 # Python 影像服务
 cd ct-workbench/python-service
@@ -246,6 +253,8 @@ npm --prefix ct-workbench/frontend run dev          # :5173
 $env:CT_DATA_PATH = "D:\ct-data"          # Java 侧
 $env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
 ```
+
+> 影像目录请使用**纯英文路径**：SimpleITK 无法读取含中文的路径，而仓库可能位于中文目录下，因此 `scripts/start.ps1` 会自动在 `E:\ctdata` 建立指向 `<ct-workbench>/data` 的目录联接并注入上述变量。
 
 密钥类配置（`OPENAI_API_KEY`、`CT_AI_PROVIDER_SECRET` 等）只写在本地 `.env` 或环境变量中，仓库只保留 `.env.example`。
 

@@ -13,12 +13,22 @@ DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DATA_ROOT = DEFAULT_PROJECT_ROOT / "data"
 
 
+def _abspath(value: str | Path) -> Path:
+    """规范化路径，但**不解析符号链接/目录联接**。
+
+    Windows 下 SimpleITK 无法读取含中文的路径，因此影像根目录通常是指向
+    仓库内 data/ 的 ASCII 目录联接（如 E:\\ctdata）。若在这里用 resolve()，
+    路径会被还原成含中文的真实路径导致读取失败，所以只用 abspath。
+    """
+    return Path(os.path.abspath(os.path.expanduser(str(value))))
+
+
 def data_root() -> Path:
-    return Path(os.environ.get("CT_REBUILD_DATA_ROOT", str(DEFAULT_DATA_ROOT))).expanduser().resolve()
+    return _abspath(os.environ.get("CT_REBUILD_DATA_ROOT", str(DEFAULT_DATA_ROOT)))
 
 
 def project_root() -> Path:
-    return Path(os.environ.get("CT_REBUILD_PROJECT_ROOT", str(DEFAULT_PROJECT_ROOT))).expanduser().resolve()
+    return _abspath(os.environ.get("CT_REBUILD_PROJECT_ROOT", str(DEFAULT_PROJECT_ROOT)))
 
 
 def cq500_root() -> Path:
@@ -40,8 +50,8 @@ def allowed_roots() -> list[Path]:
 def safe_resolve_path(value: str | Path, allowed: list[Path] | None = None, must_exist: bool = True) -> Path:
     if value is None or str(value).strip() == "":
         raise ValueError("路径不能为空")
-    resolved = Path(value).expanduser().resolve()
-    roots = [root.resolve() for root in (allowed or allowed_roots())]
+    resolved = _abspath(value)
+    roots = [_abspath(root) for root in (allowed or allowed_roots())]
     if must_exist and not resolved.exists():
         raise FileNotFoundError("路径不存在或不可访问")
     for root in roots:
@@ -54,8 +64,8 @@ def safe_resolve_path(value: str | Path, allowed: list[Path] | None = None, must
 
 
 def safe_output_root(value: str | None = None) -> Path:
-    root = default_output_root() if not value else Path(value).expanduser().resolve()
-    allowed = default_output_root().resolve()
+    root = default_output_root() if not value else _abspath(value)
+    allowed = default_output_root()
     try:
         root.relative_to(allowed)
     except ValueError as exc:

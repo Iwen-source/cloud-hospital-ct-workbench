@@ -275,6 +275,8 @@ CREATE TABLE IF NOT EXISTS imaging_study (
     status VARCHAR(20) DEFAULT 'COMPLETED' CHECK (status IN ('REGISTERED', 'IMAGING', 'COMPLETED', 'REPORTED', 'FINALIZED', 'CANCELLED')),
     study_description VARCHAR(255),
     study_path TEXT,
+    source_type VARCHAR(32) DEFAULT 'dicom',
+    file_path TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -291,6 +293,7 @@ CREATE TABLE IF NOT EXISTS dicom_file (
     series_uid VARCHAR(128),
     series_description VARCHAR(255),
     instance_no INTEGER,
+    source_type VARCHAR(32) DEFAULT 'dicom',
     uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

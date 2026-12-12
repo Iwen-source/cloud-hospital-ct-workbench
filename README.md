@@ -120,7 +120,8 @@ flowchart LR
 │   ├── backend/                    #    Spring Boot 服务 :8098
 │   ├── frontend/                   #    Vue 3 工作站界面 :5173
 │   ├── python-service/             #    FastAPI 影像服务 :8018
-│   ├── database/                   #    hospital_ct 建表与演示数据
+│   ├── database/                   #    hospital_ct 建表、演示数据与 migrations/
+│   ├── ct-data/                    #    影像样例数据挂载点（体数据不入库、不入 Git）
 │   ├── docs/                       #    工作台专题文档（编号 01–10）
 │   └── scripts/                    #    工作台 Linux 启停脚本
 │
@@ -186,6 +187,12 @@ npm --prefix ct-workbench\frontend install
 # 基础设施
 cd hospital-platform/backend && docker compose up -d postgres redis nacos sentinel-dashboard
 
+# 数据库：三库建表 + 演示数据（Windows 用 scripts/start.ps1，Linux/macOS 用 backend/scripts/init-dbs.sh）
+cd hospital-platform/backend/scripts && ./init-dbs.sh
+
+# CT 工作台库结构变更（工作台接口缺列会返回 503）
+psql -h 127.0.0.1 -U user -d hospital_ct -f ct-workbench/database/migrations/001_add_imaging_source_columns.sql
+
 # Python 影像服务
 cd ct-workbench/python-service
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
@@ -196,6 +203,7 @@ uvicorn ct_rebuild_service.main:app --host 127.0.0.1 --port 8018
 
 # 医院后端（按依赖顺序）
 cd hospital-platform/backend
+export CT_PYTHON_SERVICE_URL=http://127.0.0.1:8018   # 网关的影像代理需要；容器内默认 host.docker.internal
 for m in auth-service appointment-service clinical-service ct-service gateway-service; do
   (cd $m && mvn spring-boot:run) &
 done
@@ -241,6 +249,20 @@ $env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
 
 密钥类配置（`OPENAI_API_KEY`、`CT_AI_PROVIDER_SECRET` 等）只写在本地 `.env` 或环境变量中，仓库只保留 `.env.example`。
 
+### 启动自检清单
+
+按下面顺序逐项检查，全部通过即代表系统处于可用状态：
+
+| # | 检查项 | 期望结果 |
+| --- | --- | --- |
+| 1 | `docker compose ps` | postgres / redis / nacos / sentinel 均 healthy 或 running |
+| 2 | `psql -U user -d auth_db -c "\dt"` | 输出 `users`、`roles` 等业务表 |
+| 3 | `curl 127.0.0.1:8018/api/health` | `{"status":"UP","dataRootConfigured":true}` |
+| 4 | 五个后端日志出现 `Started XxxApplication` | 8080/8082/8083/8088/8089 全部监听 |
+| 5 | `curl 127.0.0.1:8080/api/v1/auth-service/patient/login` | 返回 `code=200` 与 JWT token |
+| 6 | `curl 127.0.0.1:8098/api/workbench/patients` | 返回患者列表（缺失时为 503，先跑迁移脚本） |
+| 7 | 浏览器打开 3000 / 5173 | 医院前端与 CT 工作台正常渲染 |
+
 ---
 
 ## 📚 文档索引
@@ -249,7 +271,7 @@ $env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
 | --- | --- |
 | [docs/01-platform-architecture.md](docs/01-platform-architecture.md) | 微服务拓扑、模块职责、数据模型、接口约定 |
 | [docs/02-business-flows.md](docs/02-business-flows.md) | 挂号 → 就诊 → 检查 → 结算主流程 |
-| [docs/03-roles-and-permissions.md](docs/03-roles-and-permissions.md) | 7 类角色、菜单与接口权限矩阵 |
+| [docs/03-roles-and-permissions.md](docs/03-roles-and-permissions.md) | 8 类角色、菜单与接口权限矩阵 |
 | [ct-workbench/docs/](ct-workbench/docs/) | 工作台架构、API、数据库、集成方案、部署与运维手册 |
 | [hospital-platform/backend/README.md](hospital-platform/backend/README.md) | 医院后端构建与容器化说明 |
 | [hospital-platform/frontend/README.md](hospital-platform/frontend/README.md) | 医院前端开发说明 |

@@ -94,7 +94,11 @@ function Start-Hospital {
     $ctEnv['CT_DATA_PATH'] = $DataDir
     $ctEnv['CT_PYTHON_SERVICE_URL'] = 'http://127.0.0.1:8018'
     Start-JavaService 'hospital-ct' (Join-Path $Backend 'ct-service\target\ct-service-1.0-SNAPSHOT.jar') $Backend $ctEnv | Out-Null
-    Start-JavaService 'hospital-gateway' (Join-Path $Backend 'gateway-service\target\gateway-service-1.0-SNAPSHOT.jar') $Backend $common | Out-Null
+    # 网关的 ct-python 路由默认指向容器内的 host.docker.internal，本机直跑需显式改为 127.0.0.1
+    $gwEnv = @{}
+    foreach ($k in $common.Keys) { $gwEnv[$k] = $common[$k] }
+    $gwEnv['CT_PYTHON_SERVICE_URL'] = 'http://127.0.0.1:8018'
+    Start-JavaService 'hospital-gateway' (Join-Path $Backend 'gateway-service\target\gateway-service-1.0-SNAPSHOT.jar') $Backend $gwEnv | Out-Null
     foreach ($pair in @(@(8089, 'auth'), @(8082, 'appointment'), @(8083, 'clinical'), @(8088, 'ct-service'), @(8080, 'gateway'))) {
         Wait-Port $pair[0] 240 $pair[1] | Out-Null
     }

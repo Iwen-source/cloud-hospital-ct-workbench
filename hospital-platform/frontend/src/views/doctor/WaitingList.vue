@@ -14,7 +14,7 @@
 
       <el-table :data="waitingList" stripe v-loading="loading" empty-text="暂无待诊患者">
         <el-table-column type="index" label="序号" width="60" />
-        <el-table-column prop="patientName" label="患者姓名" width="120" />
+        <el-table-column prop="patientName" label="患者姓名" min-width="120" />
         <el-table-column prop="visitNumber" label="就诊序号" width="100" />
         <el-table-column prop="sourceType" label="来源" width="100">
           <template #default="{ row }">
@@ -23,13 +23,13 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="workDate" label="就诊日期" width="110" />
+        <el-table-column prop="workDate" label="就诊日期" min-width="110" />
         <el-table-column prop="status" label="状态" width="100">
           <template #default="{ row }">
             <el-tag :type="statusTag(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="bookedAt" label="挂号时间" width="160" />
+        <el-table-column prop="bookedAt" label="挂号时间" min-width="160" />
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <el-button

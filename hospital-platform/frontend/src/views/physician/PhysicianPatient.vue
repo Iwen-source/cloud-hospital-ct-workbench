@@ -20,9 +20,9 @@
 
       <el-table :data="filteredPatients" stripe empty-text="暂无患者">
         <el-table-column prop="appointmentId" label="挂号ID" width="120" />
-        <el-table-column prop="patientName" label="患者姓名" width="100" />
+        <el-table-column prop="patientName" label="患者姓名" min-width="120" />
         <el-table-column prop="visitNumber" label="序号" width="60" />
-        <el-table-column prop="workDate" label="就诊日期" width="120" />
+        <el-table-column prop="workDate" label="就诊日期" min-width="120" />
         <el-table-column prop="sourceType" label="来源" width="80">
           <template #default="{ row }">
             <el-tag :type="row.sourceType === 'ONLINE' ? 'success' : 'warning'" size="small" effect="plain">
@@ -35,8 +35,8 @@
             <el-tag :type="getStatusType(row.status)">{{ getStatusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="bookedAt" label="挂号时间" width="180" />
-        <el-table-column label="操作" width="280" fixed="right">
+        <el-table-column prop="bookedAt" label="挂号时间" min-width="180" />
+        <el-table-column label="操作" min-width="280">
           <template #default="{ row }">
             <el-button type="warning" size="small" :loading="callingId === row.appointmentId" @click="handleCall(row)" v-if="canCall(row.status)">叫号</el-button>
             <el-button type="primary" size="small" @click="viewRecord(row)">查看病历</el-button>

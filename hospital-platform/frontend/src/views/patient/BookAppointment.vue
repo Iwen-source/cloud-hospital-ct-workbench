@@ -105,12 +105,18 @@
             :default-sort="defaultSort"
             @sort-change="handleSortChange"
           >
-            <el-table-column prop="workDate" label="日期" width="120" sortable="custom" />
-            <el-table-column prop="timeSlotDesc" label="时段" width="80" />
-            <el-table-column prop="doctorName" label="医生" width="100" />
-            <el-table-column prop="doctorTitle" label="职称" width="100" />
-            <el-table-column prop="deptName" label="科室" width="120" />
-            <el-table-column prop="registName" label="号别" width="120" sortable="custom">
+            <el-table-column prop="workDate" label="日期" width="96" sortable="custom" />
+            <el-table-column prop="timeSlotDesc" label="时段" width="64" />
+            <el-table-column label="医生" width="120">
+              <template #default="{ row }">
+                <div class="doctor-cell">
+                  <span class="doctor-name">{{ row.doctorName }}</span>
+                  <span class="doctor-title">{{ row.doctorTitle }}</span>
+                </div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="deptName" label="科室" min-width="84" />
+            <el-table-column prop="registName" label="号别" min-width="104" sortable="custom">
               <template #default="{ row }">
                 <div class="regist-cell">
                   <el-tag :type="row.registName === '普通号' ? 'info' : 'warning'" size="small">
@@ -120,19 +126,19 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column prop="registFee" label="费用" width="100" sortable="custom">
+            <el-table-column prop="registFee" label="费用" width="76" sortable="custom">
               <template #default="{ row }">
                 <span class="fee-text">¥{{ row.registFee?.toFixed(2) }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="remainQuota" label="剩余号源" width="110" sortable="custom">
+            <el-table-column prop="remainQuota" label="余号" min-width="76" sortable="custom">
               <template #default="{ row }">
                 <el-tag :type="row.remainQuota > 5 ? 'success' : row.remainQuota > 0 ? 'warning' : 'danger'" size="small">
                   {{ row.remainQuota }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="120" fixed="right">
+            <el-table-column label="操作" width="84" fixed="right">
               <template #default="{ row }">
                 <el-button type="primary" size="small" :disabled="bookingLoading || row.remainQuota <= 0" @click="handleBook(row)">
                   挂号
@@ -591,6 +597,23 @@ onMounted(async () => {
 
 .booking-side :deep(.triage-panel) {
   height: 100%;
+}
+
+.doctor-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.35;
+}
+
+.doctor-name {
+  font-weight: 600;
+  color: var(--ink-800);
+}
+
+.doctor-title {
+  font-size: 12px;
+  color: var(--ink-500);
 }
 
 .fee-text {

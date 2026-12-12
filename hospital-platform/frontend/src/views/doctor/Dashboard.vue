@@ -152,7 +152,11 @@ function handleWalkIn() {
 async function confirmWalkIn() {
   walkInLoading.value = true
   try {
-    await walkInAppointment(walkInDialog.form)
+    await walkInAppointment({
+      scheduleId: walkInDialog.form.scheduleId,
+      patientId: walkInDialog.form.patientId || undefined,
+      idCardNo: walkInDialog.form.idCard || undefined,
+    })
     ElMessage.success('加号成功')
     walkInDialog.visible = false
     loadData()

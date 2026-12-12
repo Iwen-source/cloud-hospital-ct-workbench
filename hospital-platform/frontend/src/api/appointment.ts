@@ -92,8 +92,8 @@ export const getAllPatientList = (doctorId: string) =>
     params: { doctorId }
   })
 
-export const walkInAppointment = (data: { scheduleId: string; patientId: string; idCard: string }) =>
-  request.post<ApiResponse>('/appointment-service/walk-in', data)
+export const walkInAppointment = (data: { scheduleId: string; patientId?: string; idCardNo?: string; patientName?: string }) =>
+  request.post<ApiResponse>('/appointment-service/booking/walk-in', data)
 
 // ============ 付费功能 ============
 export const getPendingSettlements = () =>

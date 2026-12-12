@@ -153,28 +153,33 @@ public class AiService {
     public Map<String, Object> purposeStatus(String purposeScope) {
         AiPurpose purpose = AiPurpose.fromScope(purposeScope);
         AiConfigScope scope = AiConfigScope.forPurpose(purpose);
+        // 导诊内置规则兜底：未配置大模型时仍可给出结构化导诊建议
+        boolean hasRuleFallback = purpose == AiPurpose.TRIAGE;
         try {
             AiRuntimeProvider provider = aiProviderSettingsService.resolveProvider(scope, purpose);
+            boolean modelReady = provider.enabled() && provider.apiKeyConfigured();
             return new LinkedHashMap<>(Map.of(
                 "purpose", purpose.scope(),
                 "enabled", provider.enabled(),
                 "configured", provider.apiKeyConfigured(),
-                "available", provider.enabled() && provider.apiKeyConfigured(),
+                "available", modelReady || hasRuleFallback,
+                "mode", modelReady ? "MODEL" : (hasRuleFallback ? "RULE" : ""),
                 "model", provider.model() == null ? "" : provider.model(),
                 "provider", provider.provider() == null ? "" : provider.provider(),
-                "message", provider.enabled() && provider.apiKeyConfigured()
+                "message", modelReady
                     ? ""
-                    : missingPurposeMessage(purpose)
+                    : (hasRuleFallback ? "未配置大模型，当前使用内置规则导诊" : missingPurposeMessage(purpose))
             ));
         } catch (Exception ex) {
             return new LinkedHashMap<>(Map.of(
                 "purpose", purpose.scope(),
                 "enabled", false,
                 "configured", false,
-                "available", false,
+                "available", hasRuleFallback,
+                "mode", hasRuleFallback ? "RULE" : "",
                 "model", "",
                 "provider", "",
-                "message", missingPurposeMessage(purpose)
+                "message", hasRuleFallback ? "未配置大模型，当前使用内置规则导诊" : missingPurposeMessage(purpose)
             ));
         }
     }
@@ -1514,7 +1519,9 @@ public class AiService {
     }
 
     private Map<String, Object> matchDepartmentRecommendation(String transcript, List<Map<String, Object>> departments) {
-        String text = transcript == null ? "" : transcript.toLowerCase(Locale.ROOT);
+        String raw = transcript == null ? "" : transcript.toLowerCase(Locale.ROOT);
+        // 否定表述（“没有发热”“无呕吐”等）是鉴别信息，不能当作症状命中，否则会把头痛误判成呼吸内科
+        String text = raw.replaceAll("(没有|无明显|无|否认|未出现|不伴|无任何)[^，。；,;\\s]{0,4}?(发热|发烧|咳嗽|气喘|胸闷|呼吸困难|呕吐|恶心|头痛|头晕|腹痛|腹泻|咽痛|皮疹|瘙痒|骨折|外伤)", " ");
         String departmentName = "";
         String reason = "";
         String riskLevel = "MEDIUM";
@@ -1528,14 +1535,14 @@ public class AiService {
             departmentName = firstDepartmentName(departments, "呼吸内科", "内科");
             reason = "症状以呼吸道或发热相关描述为主。";
             riskLevel = containsAny(text, "轻微", "一天", "无发热", "无呼吸困难", "不影响进食") ? "LOW" : "MEDIUM";
-        } else if (containsAny(text, "腹痛", "腹泻", "恶心", "呕吐", "胃")) {
-            departmentName = firstDepartmentName(departments, "消化内科", "内科");
-            reason = "症状以消化系统不适为主。";
-            riskLevel = containsAny(text, "剧烈", "持续加重", "黑便", "便血") ? "HIGH" : "MEDIUM";
         } else if (containsAny(text, "头痛", "头晕", "偏头痛", "麻木")) {
             departmentName = firstDepartmentName(departments, "神经内科", "内科");
             reason = "症状涉及头痛头晕或神经系统不适。";
             riskLevel = containsAny(text, "反复加重", "呕吐", "视物模糊", "剧烈头痛") ? "HIGH" : "MEDIUM";
+        } else if (containsAny(text, "腹痛", "腹泻", "恶心", "呕吐", "胃")) {
+            departmentName = firstDepartmentName(departments, "消化内科", "内科");
+            reason = "症状以消化系统不适为主。";
+            riskLevel = containsAny(text, "剧烈", "持续加重", "黑便", "便血") ? "HIGH" : "MEDIUM";
         } else if (containsAny(text, "关节", "扭伤", "骨折", "腰腿痛", "腰痛", "放射痛", "左腿", "右腿")) {
             departmentName = firstDepartmentName(departments, "骨科");
             reason = "症状偏向骨关节或运动系统问题。";

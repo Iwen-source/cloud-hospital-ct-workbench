@@ -57,6 +57,8 @@ start http://127.0.0.1:3000   # 智慧医院管理系统（登录页）
 | **Nacos 服务列表** | **医院端登录页** |
 | ![Nacos](docs/images/architecture-nacos.png) | ![登录页](docs/images/hospital-login.png) |
 
+![AI 导诊结果](docs/images/ai-triage-result.png)
+
 > 截图均来自本机全栈真实运行环境：医院端 Vue 3 + Element Plus，CT 端 Vue 3 + Vite，后端 6 个微服务全部在 Nacos 注册、经网关 8080 路由，影像服务读取 CQ500 真实 DICOM 数据。
 
 ---
@@ -86,12 +88,12 @@ POST http://127.0.0.1:8080/api/v1/auth-service/{doctor|admin|cashier|patient}/lo
 | --- | --- | --- | --- | --- |
 | PostgreSQL | `127.0.0.1:5432` | `user` | `root` | 库：`auth_db` / `appointment_db` / `clinical_db` / `hospital_ct` |
 | Redis | `127.0.0.1:6379` | — | `123456` | DB0–DB3 按服务划分 |
-| Nacos 控制台 | http://127.0.0.1:8548/nacos | — | — | 鉴权关闭（`NACOS_AUTH_ENABLE=false`），直接进入 |
+| Nacos 控制台 | http://127.0.0.1:7648/nacos | — | — | 鉴权关闭（`NACOS_AUTH_ENABLE=false`），直接进入 |
 | Sentinel 控制台 | http://127.0.0.1:9090 | `sentinel` | `sentinel` | 限流监控，无业务配置 |
 | CT 工作台后端 | `127.0.0.1:8098` | — | — | `CT_AUTH_ENABLED=false`，本地免登录 |
 | 影像 Python 服务 | `127.0.0.1:8018` | — | — | 健康检查 `/api/health` |
 
-> **Nacos 端口为什么是 8548？** Windows 保留端口段占用了 9848（Nacos 2.x 的 gRPC 端口），因此主端口改为 **8548**（gRPC 9548/9549），`scripts/start.ps1` 会自动把 `SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR=localhost:8548` 注入各服务。
+> **Nacos 端口为什么不是默认的 8848？** 本机 8848 常被其他常驻软件占用，且 Windows 保留端口段覆盖了 9848（Nacos 2.x 的 gRPC 端口 = 主端口 + 1000），因此项目统一使用主端口 **7648**、gRPC 自动落在 **8648**。各服务 `application.yml` 的默认值已是 `localhost:7648`；若换机器可用环境变量 `SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR` 覆盖。
 >
 > **AI 分析需要 Key 吗？** 不需要。未配置模型时走本地结构化降级（返回 `STRUCTURED_FALLBACK`），功能完整可演示；要接真实大模型在 CT 工作台「设置 → AI 服务商」填入 API Key 即可。密钥只写本地 `.env`，仓库仅保留 `.env.example`。
 
@@ -125,10 +127,10 @@ flowchart LR
 
     subgraph SVC["服务层"]
         GW["gateway-service<br/>:8080<br/>JWT / 路由 / 限流"]
-        AUTH["auth-service<br/>:8089"]
+        AUTH["auth-service<br/>:8081"]
         APPT["appointment-service<br/>:8082"]
         CLIN["clinical-service<br/>:8083"]
-        CTS["ct-service<br/>:8088"]
+        CTS["ct-service<br/>:8098"]
         CTB["ct-workbench backend<br/>Spring Boot<br/>:8098"]
         PY["python-service<br/>FastAPI · SimpleITK<br/>:8018"]
     end
@@ -136,7 +138,7 @@ flowchart LR
     subgraph INFRA["基础设施"]
         PG[("PostgreSQL 16")]
         RD[("Redis 7")]
-        NC["Nacos 2.x<br/>:8548"]
+        NC["Nacos 2.x<br/>:7648"]
         SN["Sentinel<br/>:9090"]
     end
 
@@ -183,10 +185,10 @@ flowchart LR
 ├── hospital-platform/              # ① 云医院信息平台
 │   ├── backend/                    #    Spring Cloud 六模块（Maven 多模块）
 │   │   ├── gateway-service/        #      网关 :8080，JWT 鉴权 / 路由 / 限流
-│   │   ├── auth-service/           #      认证与权限 :8089，用户/角色/科室
+│   │   ├── auth-service/           #      认证与权限 :8081，用户/角色/科室
 │   │   ├── appointment-service/    #      预约挂号与收费 :8082
 │   │   ├── clinical-service/       #      临床业务 :8083，病历/处方/医技
-│   │   ├── ct-service/             #      影像业务 :8088，对接 Python 服务
+│   │   ├── ct-service/             #      影像业务 :8098，对接 Python 服务
 │   │   ├── common-api/             #      Feign 接口 + DTO + 统一响应
 │   │   ├── postgres-init/          #      容器首次启动的建库建表脚本
 │   │   └── docker-compose.yml      #      Postgres / Redis / Nacos / Sentinel
@@ -311,7 +313,7 @@ npm --prefix ct-workbench/frontend run dev          # :5173
 | 统一网关 | http://127.0.0.1:8080 | JWT，登录接口见上文 |
 | CT 工作台后端健康检查 | http://127.0.0.1:8098/api/health | — |
 | 影像服务健康检查 | http://127.0.0.1:8018/api/health | — |
-| Nacos 控制台 | http://127.0.0.1:8548/nacos | 无鉴权 |
+| Nacos 控制台 | http://127.0.0.1:7648/nacos | 无鉴权 |
 | Sentinel 控制台 | http://127.0.0.1:9090 | `sentinel` / `sentinel` |
 
 ---
@@ -321,16 +323,16 @@ npm --prefix ct-workbench/frontend run dev          # :5173
 | 服务 | 端口 | 关键配置 |
 | --- | --- | --- |
 | gateway-service | 8080 | 路由表见 `application.yml` |
-| auth-service | 8089 | `auth_db`，Redis DB0 |
+| auth-service | 8081 | `auth_db`，Redis DB0 |
 | appointment-service | 8082 | `appointment_db`，Redis DB1 |
 | clinical-service | 8083 | `clinical_db`，Redis DB2 |
-| ct-service | 8088 | `CT_DATA_PATH`、`CT_PYTHON_SERVICE_URL` |
-| ct-workbench backend | 8098（默认 8088，避免与 ct-service 冲突时覆盖 `SERVER_PORT`） | `CT_DATA_PATH` |
+| ct-service | 8098 | `CT_DATA_PATH`、`CT_PYTHON_SERVICE_URL` |
+| ct-workbench backend | 与 ct-service 同一进程（历史版本独立部署时占用 8088） | `CT_DATA_PATH` |
 | python-service | 8018 | `CT_REBUILD_DATA_ROOT` |
 | 前端 | 3000 / 5173 | `/api` 由 Vite 代理到对应后端 |
 | PostgreSQL | 5432 | 用户 `user` / 密码 `root` |
 | Redis | 6379 | 密码 `123456` |
-| Nacos | 8548（gRPC 9548/9549） | `CT_NACOS_PORT` 可覆盖，见上文说明 |
+| Nacos | 7648（gRPC 8648） | 主端口与 +1000 的 gRPC 端口需同时空闲；默认值见各服务 `application.yml` |
 | Sentinel 控制台 | 9090 | `sentinel` / `sentinel` |
 
 影像数据体积大，**不入库**。默认读取 `<ct-workbench>/data` 或 `legacy/ct-python/data`，可通过环境变量覆盖：
@@ -349,11 +351,11 @@ $env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
 
 | # | 检查项 | 期望结果 |
 | --- | --- | --- |
-| 1 | `docker ps`（或本机原生进程） | sentinel 容器运行中；5432 / 6379 / 8548 端口监听 |
+| 1 | `docker ps`（或本机原生进程） | sentinel 容器运行中；5432 / 6379 / 7648 端口监听 |
 | 2 | `psql -h 127.0.0.1 -U user -d auth_db -c "\dt"` | 输出 `users`、`roles` 等业务表（密码 `root`） |
 | 3 | `curl 127.0.0.1:8018/api/health` | `{"status":"UP","dataRootConfigured":true}` |
-| 4 | 五个后端日志出现 `Started XxxApplication` | 8080 / 8082 / 8083 / 8088 / 8089 全部监听 |
-| 5 | `127.0.0.1:8548/nacos` 服务列表 | 出现 auth / appointment / clinical / ct / gateway 五个服务 |
+| 4 | 五个后端日志出现 `Started XxxApplication` | 8080 / 8081 / 8082 / 8083 / 8098 全部监听 |
+| 5 | `127.0.0.1:7648/nacos` 服务列表 | 出现 auth / appointment / clinical / ct / gateway 五个服务 |
 | 6 | `curl 127.0.0.1:8080/api/v1/auth-service/doctor/login` | 返回 `code=200` 与 JWT token（`13800138001` / `123456`） |
 | 7 | `curl 127.0.0.1:8098/api/workbench/patients` | 返回患者列表（缺失时为 503，先跑迁移脚本） |
 | 8 | 浏览器打开 3000 / 5173 | 医院前端与 CT 工作台正常渲染 |
@@ -392,5 +394,8 @@ $env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
 - 项目的来龙去脉、我在实习中具体做了什么、踩过的坑，写在 [作者自述](作者自述.md) 里，欢迎对照阅读。
 - 项目为个人实习与课程实践的整合成果，业务数据均为脱敏演示数据。
 - 影像样例数据不随仓库分发，需按上述配置自行指向本地数据目录。
+- **AI 能力默认即可演示**：患者 AI 导诊、医生 AI 辅助诊断、影像报告草稿都不依赖付费模型。未配置任何提供方时，导诊走内置规则引擎（/ai/triage/status 返回 mode=RULE），依旧给出科室推荐、风险等级与就医时效；要接入真实大模型，在「管理后台 → AI 服务配置」里填写 OpenAI 兼容的 ase_url、模型名与 Key 即可，无需重启。
+- **数据库结构有更新时**：先执行 hospital-platform/backend/clinical-service/src/main/resources/sql/ 下按日期命名的迁移（如 20261212_add_drug_item_extended_columns.sql），否则处方、库存、发药接口会因 drug_item 缺列而 500。
+- 所有后端端口以本文「端口与配置」为准；若某个服务起不来报 Port already in use，用 scripts/stop.ps1 按端口回收后再启动。
 - 若只想体验影像工作站，可只启动 `ct-workbench`（`.\scripts\start.ps1 -Only infra; .\scripts\start.ps1 -Only python; .\scripts\start.ps1 -Only ct; .\scripts\start.ps1 -Only web`）。
 - README 中的账号密码仅用于本地演示；生产部署请修改数据库、Redis、Nacos 与业务账号密码，并关闭默认免登录开关。

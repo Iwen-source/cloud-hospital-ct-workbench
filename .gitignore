@@ -1,0 +1,48 @@
+# 依赖与虚拟环境
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# 构建产物
+target/
+dist/
+dist-ssr/
+out/
+*.jar
+*.war
+
+# 日志
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# 本地配置与密钥（保留示例文件）
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.local
+**/ai-providers.local.json
+**/ai-providers.secret
+
+# 医学影像数据（DICOM/NIfTI/NRRD/RAW 不入库）
+CT_python/data/
+CT_rebuild/ct_data/
+ct_data/
+*.dcm
+*.nii
+*.nii.gz
+*.nrrd
+*.mhd
+*.raw
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

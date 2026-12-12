@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+matplotlib
+numpy
+pillow
+plotly
+pyvista
+SimpleITK
+trame
+trame-vtk
+trame-vuetify
+tornado
+vtk
+pydantic

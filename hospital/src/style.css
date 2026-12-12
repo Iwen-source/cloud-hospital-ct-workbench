@@ -1,0 +1,244 @@
+/* ========== 设计系统 ========== */
+:root {
+  --primary: #0096c7;
+  --primary-light: #caf0f8;
+  --primary-hover: #00b4d8;
+  --success: #38a169;
+  --warning: #d69e2e;
+  --danger: #e53e3e;
+  --info: #718096;
+
+  --bg-body: #f5f9fb;
+  --bg-card: #ffffff;
+  --bg-sidebar: #F5F7FA;
+  --bg-header: #ffffff;
+
+  --text-primary: #1a202c;
+  --text-secondary: #4a5568;
+  --text-muted: #a0aec0;
+  --text-sidebar: #4a5568;
+  --text-sidebar-active: #0096c7;
+
+  --border-light: #e2e8f0;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.05), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.06), 0 4px 6px rgba(0, 0, 0, 0.04);
+  --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.08), 0 8px 10px rgba(0, 0, 0, 0.04);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  height: 100%;
+  font-family: var(--font);
+  color: var(--text-primary);
+  background: var(--bg-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ========== 滚动条 ========== */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #90e0ef; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #48cae4; }
+
+/* ========== 卡片 ========== */
+.dashboard-card {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.2s ease;
+  overflow: hidden;
+}
+.dashboard-card:hover {
+  box-shadow: var(--shadow-md);
+}
+.dashboard-card > .el-card__header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-light);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #f0f8fb 0%, #ffffff 100%);
+}
+.dashboard-card > .el-card__body {
+  padding: 20px;
+}
+
+/* ========== 统计卡片 ========== */
+.stat-card {
+  padding: 22px 24px;
+  border-radius: var(--radius-md);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  transition: all 0.3s ease;
+}
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -30%;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+.stat-card .stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+.stat-card .stat-label {
+  font-size: 14px;
+  opacity: 0.85;
+  font-weight: 400;
+}
+
+/* ========== 统计卡片颜色 ========== */
+.stat-card.blue   { background: linear-gradient(135deg, #023e8a 0%, #0077b6 100%); }
+.stat-card.green  { background: linear-gradient(135deg, #0077b6 0%, #0096c7 100%); }
+.stat-card.orange { background: linear-gradient(135deg, #0096c7 0%, #00b4d8 100%); }
+.stat-card.red    { background: linear-gradient(135deg, #c53030 0%, #fc8181 100%); }
+.stat-card.teal   { background: linear-gradient(135deg, #00b4d8 0%, #48cae4 100%); }
+.stat-card.purple { background: linear-gradient(135deg, #023e8a 0%, #0096c7 100%); }
+
+/* ========== 页面标题 ========== */
+.page-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 24px;
+  padding-bottom: 12px;
+  border-bottom: 3px solid var(--primary);
+  display: inline-block;
+  color: var(--text-primary);
+  letter-spacing: -0.3px;
+}
+
+/* ========== 快捷操作按钮 ========== */
+.action-btn {
+  width: 100%;
+  height: 88px !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  border-radius: var(--radius-md) !important;
+  border: 1px solid var(--border-light) !important;
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  transition: all 0.2s ease !important;
+}
+.action-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--primary) !important;
+  color: var(--primary) !important;
+}
+.action-btn .el-icon {
+  font-size: 26px;
+}
+
+/* ========== Element Plus 覆盖 ========== */
+.el-table {
+  border-radius: var(--radius-sm);
+}
+.el-table th.el-table__cell {
+  background: #f0f8fb !important;
+  color: var(--text-secondary) !important;
+  font-weight: 600;
+  font-size: 13px;
+}
+.el-table--striped .el-table__body tr.el-table__row--striped td {
+  background: #f5fafc;
+}
+.el-table--enable-row-hover .el-table__body tr:hover > td {
+  background: var(--primary-light) !important;
+}
+
+.el-tag {
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.el-button--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.el-button--primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.el-dialog {
+  border-radius: var(--radius-md) !important;
+}
+.el-dialog__header {
+  padding: 20px 24px 0 !important;
+  font-weight: 600;
+}
+.el-dialog__body {
+  padding: 20px 24px !important;
+}
+.el-dialog__footer {
+  padding: 0 24px 20px !important;
+}
+
+.el-form-item__label {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.el-descriptions__title {
+  font-weight: 600;
+}
+
+.el-card {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-light);
+}
+
+/* ========== 面包屑 ========== */
+.el-breadcrumb {
+  font-size: 14px;
+}
+.el-breadcrumb__inner {
+  color: var(--text-muted) !important;
+}
+.el-breadcrumb__inner.is-link {
+  color: var(--primary) !important;
+  font-weight: 500;
+}
+
+/* ========== 分页 ========== */
+.el-pagination {
+  font-weight: 400;
+}
+
+/* ========== 表格空状态 ========== */
+.el-empty__description p {
+  color: var(--text-muted);
+}

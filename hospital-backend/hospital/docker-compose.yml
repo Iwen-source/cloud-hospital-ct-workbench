@@ -1,0 +1,211 @@
+version: "3.8"
+
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: hospital-postgres
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: root
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d
+      - ./auth-service/src/main/resources/sql:/sql/auth
+      - ./appointment-service/src/main/resources/sql:/sql/appointment
+      - ./clinical-service/src/main/resources/sql:/sql/clinical
+    ports:
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: hospital-redis
+    command: redis-server --requirepass 123456
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "123456", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nacos:
+    image: nacos/nacos-server:v2.4.3
+    container_name: hospital-nacos
+    environment:
+      MODE: standalone
+      PREFER_HOST_MODE: hostname
+      NACOS_AUTH_ENABLE: "false"
+    volumes:
+      - nacos-data:/home/nacos/data
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8848/nacos/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  sentinel-dashboard:
+    image: bladex/sentinel-dashboard:1.8.7
+    container_name: hospital-sentinel
+    ports:
+      - "9090:9090"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9090"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.auth
+    container_name: hospital-auth
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PASSWORD: "123456"
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
+      SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD: sentinel-dashboard:9090
+    ports:
+      - "8089:8089"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8089/auth-service/dept/list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  appointment-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.appointment
+    container_name: hospital-appointment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/appointment_db
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PASSWORD: "123456"
+      SPRING_DATA_REDIS_DATABASE: 1
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
+      SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD: sentinel-dashboard:9090
+    ports:
+      - "8082:8082"
+
+  clinical-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.clinical
+    container_name: hospital-clinical
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/clinical_db
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PASSWORD: "123456"
+      SPRING_DATA_REDIS_DATABASE: 2
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
+      SPRING_CLOUD_SENTINEL_TRANSPORT_DASHBOARD: sentinel-dashboard:9090
+    ports:
+      - "8083:8083"
+
+  ct-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.ct
+    container_name: hospital-ct
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/clinical_db
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PASSWORD: "123456"
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
+      CT_DATA_PATH: /ct-data
+      CT_PYTHON_DATA_ROOT: /media/qiqi/P7000Z/WorkStation/bababoyi/CT_restruct/ct_data
+      CT_PYTHON_SERVICE_URL: http://host.docker.internal:8018
+      CT_PYTHON_PUBLIC_URL: http://localhost:8080/api/v1/ct-python
+      CT_FRONTEND_DEV_URL: http://localhost:3000
+      CT_AUTH_ENABLED: "true"
+      CT_AI_PROVIDER_CONFIG_PATH: /var/lib/ct-service/ai/ai-providers.local.json
+      CT_AI_PROVIDER_SECRET_PATH: /var/lib/ct-service/ai/ai-providers.secret
+    volumes:
+      - /media/qiqi/P7000Z/WorkStation/bababoyi/CT_restruct/ct_data:/ct-data:ro
+      - ct-service-data:/var/lib/ct-service
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8088:8088"
+
+  gateway-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: hospital-gateway
+    depends_on:
+      redis:
+        condition: service_healthy
+      nacos:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      appointment-service:
+        condition: service_started
+      clinical-service:
+        condition: service_started
+      ct-service:
+        condition: service_started
+    environment:
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PASSWORD: "123456"
+      SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR: nacos:8848
+      CT_PYTHON_SERVICE_URL: http://host.docker.internal:8018
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres-data:
+  redis-data:
+  nacos-data:
+  ct-service-data:

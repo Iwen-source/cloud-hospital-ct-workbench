@@ -1,0 +1,16 @@
+{
+  "providers": [
+    {
+      "id": "example-openai-compatible",
+      "name": "Example Provider",
+      "type": "openai-compatible",
+      "baseUrl": "https://api.example.com/v1",
+      "model": "gpt-4o-mini",
+      "apiKey": "",
+      "enabled": false,
+      "temperature": 0.2,
+      "timeoutSeconds": 120,
+      "usageScopes": ["diagnosis", "record", "report", "chat"]
+    }
+  ]
+}

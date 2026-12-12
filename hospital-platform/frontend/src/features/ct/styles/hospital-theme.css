@@ -1,0 +1,95 @@
+:root {
+  --hospital-primary: #0096c7;
+  --hospital-primary-hover: #00b4d8;
+  --hospital-primary-light: #caf0f8;
+  --hospital-bg-body: #f5f9fb;
+  --hospital-bg-sidebar: #f5f7fa;
+  --hospital-text-primary: #1a202c;
+  --hospital-text-secondary: #4a5568;
+  --hospital-border: #e2e8f0;
+  --hospital-radius-sm: 6px;
+  --hospital-radius-md: 10px;
+  --hospital-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+
+  --primary: var(--hospital-primary);
+  --primary-dark: #0077b6;
+  --primary-soft: #e8f7fb;
+  --border: var(--hospital-border);
+  --muted: #718096;
+  --panel: #ffffff;
+  --shadow: var(--hospital-shadow-sm);
+  --color-primary: var(--hospital-primary);
+  --color-primary-dark: #0077b6;
+  --color-primary-hover: var(--hospital-primary-hover);
+  --color-primary-active: #023e8a;
+  --color-primary-soft: var(--hospital-primary-light);
+  --color-primary-mist: #f0f8fb;
+  --color-primary-border: #90e0ef;
+  --color-primary-text: var(--hospital-primary);
+  --color-bg: var(--hospital-bg-body);
+  --color-card: #ffffff;
+  --color-border: var(--hospital-border);
+  --color-text: var(--hospital-text-primary);
+  --color-muted: var(--hospital-text-secondary);
+}
+
+body {
+  background: var(--hospital-bg-body);
+  color: var(--hospital-text-primary);
+}
+
+.app-header {
+  background: #ffffff;
+  border-bottom-color: var(--hospital-border);
+  box-shadow: var(--hospital-shadow-sm);
+}
+
+.logo-mark,
+.nav-item.active {
+  background: linear-gradient(135deg, #023e8a 0%, var(--hospital-primary) 100%);
+}
+
+.side-nav,
+.study-sidebar {
+  background: var(--hospital-bg-sidebar);
+  border-right-color: var(--hospital-border);
+}
+
+.study-card,
+.settings-hero,
+.settings-sidebar,
+.settings-panel,
+.ai-panel,
+.patient-card,
+.toolbox-panel {
+  border-color: var(--hospital-border);
+  border-radius: var(--hospital-radius-md);
+  box-shadow: var(--hospital-shadow-sm);
+}
+
+.nav-item,
+.settings-nav-item {
+  border-radius: var(--hospital-radius-sm);
+}
+
+.nav-item:hover,
+.settings-nav-item:hover,
+.settings-nav-item.active {
+  color: var(--hospital-primary);
+  background: #f0f8fb;
+}
+
+.el-button--primary {
+  background: var(--hospital-primary);
+  border-color: var(--hospital-primary);
+}
+
+.el-button--primary:hover {
+  background: var(--hospital-primary-hover);
+  border-color: var(--hospital-primary-hover);
+}
+
+.el-table th.el-table__cell {
+  background: #f0f8fb !important;
+  color: var(--hospital-text-secondary) !important;
+}

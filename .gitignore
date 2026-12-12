@@ -1,0 +1,39 @@
+# ---- 构建产物 ----
+**/target/
+**/dist/
+**/build/
+out/
+
+# ---- 依赖 ----
+**/node_modules/
+**/.venv/
+**/.venv-win/
+
+# ---- 运行日志与本地数据 ----
+logs/
+*.log
+*.log.err
+
+# ---- 环境变量与密钥 ----
+.env
+.env.*
+!.env.example
+!**/.env.example
+**/ai-providers.local.json
+**/ai-providers.secret
+
+# ---- 真实影像数据（体积大，不入库） ----
+legacy/ct-python/data/
+ct-workbench/data/
+**/ct-data/
+
+# ---- IDE / 系统 ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+# ---- Python 缓存 ----
+__pycache__/
+*.pyc
+.pytest_cache/

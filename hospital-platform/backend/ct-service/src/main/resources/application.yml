@@ -1,0 +1,52 @@
+server:
+  port: ${SERVER_PORT:8088}
+
+spring:
+  application:
+    name: ct-service
+  cloud:
+    nacos:
+      discovery:
+        server-addr: ${SPRING_CLOUD_NACOS_DISCOVERY_SERVER_ADDR:localhost:8848}
+        group: DEFAULT_GROUP
+        namespace: public
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:clinical_db}}
+    username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER:user}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD:root}}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      pool-name: ct-rebuild-postgres
+      maximum-pool-size: ${POSTGRES_POOL_SIZE:5}
+
+ct:
+  data-root: ${CT_DATA_PATH:${user.dir}/ct-data}
+  python-data-root: ${CT_PYTHON_DATA_ROOT:${ct.data-root}}
+  python-service-url: ${CT_PYTHON_SERVICE_URL:http://127.0.0.1:8018}
+  python-public-url: ${CT_PYTHON_PUBLIC_URL:${ct.python-service-url}}
+  frontend-dev-url: ${CT_FRONTEND_DEV_URL:http://127.0.0.1:5173}
+  expose-local-paths: ${CT_EXPOSE_LOCAL_PATHS:false}
+  nifti-auto-bind-enabled: ${CT_NIFTI_AUTO_BIND_ENABLED:true}
+  auth:
+    enabled: ${CT_AUTH_ENABLED:false}
+    allow-dev-headers: ${CT_AUTH_ALLOW_DEV_HEADERS:true}
+    token-prefix: ${CT_AUTH_TOKEN_PREFIX:Bearer }
+
+ai:
+  provider: openai-compatible
+  enabled: ${AI_ENABLED:false}
+  base-url: ${OPENAI_BASE_URL:http://127.0.0.1:11434/v1}
+  api-key: ${OPENAI_API_KEY:}
+  model: ${OPENAI_MODEL:gpt-4o-mini}
+  temperature: ${OPENAI_TEMPERATURE:0.2}
+  timeout-seconds: ${AI_TIMEOUT_SECONDS:120}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    com.bababoyi.ctrebuild: INFO

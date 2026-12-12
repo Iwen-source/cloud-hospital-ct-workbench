@@ -1,0 +1,12 @@
+ALTER TABLE patient_info
+  ADD COLUMN IF NOT EXISTS past_history TEXT,
+  ADD COLUMN IF NOT EXISTS family_history TEXT,
+  ADD COLUMN IF NOT EXISTS current_medication TEXT,
+  ADD COLUMN IF NOT EXISTS chronic_disease TEXT,
+  ADD COLUMN IF NOT EXISTS gender VARCHAR(10),
+  ADD COLUMN IF NOT EXISTS height_cm NUMERIC(5,2),
+  ADD COLUMN IF NOT EXISTS weight_kg NUMERIC(5,2),
+  ADD COLUMN IF NOT EXISTS remark TEXT;
+
+ALTER TABLE patient_info
+  ALTER COLUMN home_address TYPE TEXT;

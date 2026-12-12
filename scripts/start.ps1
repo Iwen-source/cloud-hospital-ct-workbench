@@ -1,0 +1,142 @@
+<#
+  Cloud Hospital + CT Workbench / 一键启动（Windows PowerShell）
+
+  用法：
+    .\scripts\start.ps1               # 启动全部组件
+    .\scripts\start.ps1 -Only infra   # 只起 Postgres/Redis/Nacos/Sentinel
+    .\scripts\start.ps1 -Only hospital# 只起医院后端 + 前端
+    .\scripts\start.ps1 -Only ct      # 只起 CT 工作台（后端 8098 + 前端 5173）
+
+  依赖：Docker Desktop（已启动）、JDK 17、Node 18+、Python 3.10+
+#>
+[CmdletBinding()]
+param(
+    [ValidateSet('all', 'infra', 'python', 'hospital', 'ct', 'web')]
+    [string]$Only = 'all'
+)
+
+$ErrorActionPreference = 'Stop'
+$Root = Split-Path -Parent $PSScriptRoot
+$LogDir = Join-Path $Root 'logs'
+$Backend = Join-Path $Root 'hospital-platform\backend'
+$CtRoot = Join-Path $Root 'ct-workbench'
+$DataDir = Join-Path $Root 'legacy\ct-python\data'
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+
+function Write-Step($Message) { Write-Host "[start] $Message" -ForegroundColor Cyan }
+
+function Wait-Port([int]$Port, [int]$TimeoutSec = 180, [string]$Name = 'service') {
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    while ((Get-Date) -lt $deadline) {
+        if (Test-NetConnection -ComputerName 127.0.0.1 -Port $Port -InformationLevel Quiet -WarningAction SilentlyContinue) {
+            Write-Step "$Name ready on port $Port"
+            return $true
+        }
+        Start-Sleep -Seconds 2
+    }
+    Write-Warning "$Name 在 $TimeoutSec 秒内未监听 $Port，请查看 $LogDir 下的日志"
+    return $false
+}
+
+function Start-JavaService([string]$Name, [string]$Jar, [string]$WorkDir, [hashtable]$Env = @{}) {
+    $log = Join-Path $LogDir "$Name.log"
+    $saved = @{}
+    foreach ($k in $Env.Keys) { $saved[$k] = [Environment]::GetEnvironmentVariable($k); [Environment]::SetEnvironmentVariable($k, $Env[$k]) }
+    try {
+        $p = Start-Process -FilePath 'java' -ArgumentList @('-jar', $Jar) -WorkingDirectory $WorkDir `
+            -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -WindowStyle Hidden
+    }
+    finally {
+        foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
+    }
+    Write-Step "启动 $Name (PID $($p.Id)) -> $log"
+    return $p
+}
+
+function Start-Infra {
+    Write-Step '启动基础设施容器：postgres / redis / nacos / sentinel-dashboard'
+    Push-Location $Backend
+    try { docker compose up -d postgres redis nacos sentinel-dashboard | Out-Host } finally { Pop-Location }
+    Wait-Port 5432 180 'postgres' | Out-Null
+    Wait-Port 8848 240 'nacos' | Out-Null
+}
+
+function Start-Python {
+    $py = Join-Path $CtRoot 'python-service'
+    $venv = Join-Path $py '.venv-win'
+    if (-not (Test-Path $venv)) {
+        Write-Step '创建 Python 虚拟环境（首次约 1-3 分钟）'
+        python -m venv $venv
+        & "$venv\Scripts\python.exe" -m pip install -r (Join-Path $py 'requirements.txt') -q
+    }
+    $log = Join-Path $LogDir 'ct-python.log'
+    $env:CT_REBUILD_DATA_ROOT = $DataDir
+    $env:CT_REBUILD_PROJECT_ROOT = $CtRoot
+    $env:PYTHONPATH = Join-Path $py 'src'
+    $p = Start-Process -FilePath "$venv\Scripts\python.exe" `
+        -ArgumentList @('-m', 'uvicorn', 'ct_rebuild_service.main:app', '--host', '127.0.0.1', '--port', '8018') `
+        -WorkingDirectory $py -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -WindowStyle Hidden
+    Write-Step "启动 Python 影像服务 (PID $($p.Id)) -> $log"
+    Wait-Port 8018 90 'python-imaging' | Out-Null
+}
+
+function Start-Hospital {
+    $common = @{
+        SPRING_DATASOURCE_USERNAME = 'user'
+        SPRING_DATASOURCE_PASSWORD = 'root'
+        SPRING_DATA_REDIS_PASSWORD = '123456'
+    }
+    Start-JavaService 'hospital-auth' (Join-Path $Backend 'auth-service\target\auth-service-1.0-SNAPSHOT.jar') $Backend $common | Out-Null
+    Start-JavaService 'hospital-appointment' (Join-Path $Backend 'appointment-service\target\appointment-service-1.0-SNAPSHOT.jar') $Backend $common | Out-Null
+    Start-JavaService 'hospital-clinical' (Join-Path $Backend 'clinical-service\target\clinical-service-1.0-SNAPSHOT.jar') $Backend $common | Out-Null
+    $ctEnv = @{}
+    foreach ($k in $common.Keys) { $ctEnv[$k] = $common[$k] }
+    $ctEnv['CT_DATA_PATH'] = $DataDir
+    $ctEnv['CT_PYTHON_SERVICE_URL'] = 'http://127.0.0.1:8018'
+    Start-JavaService 'hospital-ct' (Join-Path $Backend 'ct-service\target\ct-service-1.0-SNAPSHOT.jar') $Backend $ctEnv | Out-Null
+    Start-JavaService 'hospital-gateway' (Join-Path $Backend 'gateway-service\target\gateway-service-1.0-SNAPSHOT.jar') $Backend $common | Out-Null
+    foreach ($pair in @(@(8089, 'auth'), @(8082, 'appointment'), @(8083, 'clinical'), @(8088, 'ct-service'), @(8080, 'gateway'))) {
+        Wait-Port $pair[0] 240 $pair[1] | Out-Null
+    }
+}
+
+function Start-Ct {
+    $jar = Join-Path $CtRoot 'backend\target\ct-rebuild-backend-0.1.0.jar'
+    $env = @{
+        SERVER_PORT = '8098'
+        CT_DATA_PATH = $DataDir
+        CT_PYTHON_SERVICE_URL = 'http://127.0.0.1:8018'
+        CT_AUTH_ENABLED = 'false'
+    }
+    Start-JavaService 'ct-workbench-backend' $jar (Join-Path $CtRoot 'backend') $env | Out-Null
+    Wait-Port 8098 180 'ct-workbench-backend' | Out-Null
+}
+
+function Start-Web {
+    Start-Process -FilePath 'npm' -ArgumentList @('run', 'dev') -WorkingDirectory (Join-Path $Root 'hospital-platform\frontend') `
+        -RedirectStandardOutput (Join-Path $LogDir 'hospital-web.log') -RedirectStandardError (Join-Path $LogDir 'hospital-web.log.err') -WindowStyle Hidden | Out-Null
+    Write-Step '启动医院前端 http://127.0.0.1:3000'
+
+    $env:VITE_CT_BACKEND_URL = 'http://127.0.0.1:8098'
+    Start-Process -FilePath 'npm' -ArgumentList @('run', 'dev') -WorkingDirectory (Join-Path $CtRoot 'frontend') `
+        -RedirectStandardOutput (Join-Path $LogDir 'ct-web.log') -RedirectStandardError (Join-Path $LogDir 'ct-web.log.err') -WindowStyle Hidden | Out-Null
+    Write-Step '启动 CT 工作台前端 http://127.0.0.1:5173'
+}
+
+switch ($Only) {
+    'infra' { Start-Infra }
+    'python' { Start-Python }
+    'hospital' { Start-Hospital }
+    'ct' { Start-Ct }
+    'web' { Start-Web }
+    'all' { Start-Infra; Start-Python; Start-Hospital; Start-Ct; Start-Web }
+}
+
+Write-Step '完成。日志目录：' $LogDir
+Write-Host @"
+  医院前端   http://127.0.0.1:3000
+  网关       http://127.0.0.1:8080
+  CT 工作台  http://127.0.0.1:5173  (后端 8098)
+  影像服务   http://127.0.0.1:8018/api/health
+  Nacos      http://127.0.0.1:8848/nacos
+"@

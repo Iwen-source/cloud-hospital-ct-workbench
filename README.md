@@ -1,0 +1,276 @@
+<div align="center">
+
+# 云脑诊疗 · Cloud Hospital &amp; CT Workbench
+
+**云医院信息平台 + 独立 CT 影像工作站**
+Spring Cloud 微服务 · Vue 3 · Spring Boot · FastAPI / SimpleITK
+
+![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2.4-6DB33F?logo=springboot&logoColor=white)
+![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2023.0.1-6DB33F?logo=spring&logoColor=white)
+![Vue](https://img.shields.io/badge/Vue-3.5-42B883?logo=vuedotjs&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.116-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+
+*东软集团实习项目 · 门诊全流程业务系统与医学影像工作站的一体化实现*
+
+</div>
+
+---
+
+## 📖 项目简介
+
+本项目由两个可独立部署、也可组合运行的子系统构成：
+
+| 子系统 | 定位 | 核心能力 |
+| --- | --- | --- |
+| **hospital-platform** | 云医院信息平台（HIS） | 预约挂号、排班叫号、电子病历、处方、医技申请、药品管理、费用结算，7 类角色权限体系 |
+| **ct-workbench** | CT 影像工作站 | CQ500 病例浏览、2D 切片/MPR、3D 重建预览、阈值分割、金属伪影检测、AI 辅助分析与报告 |
+
+两者通过 `ct-service`（医院侧）与 Python 影像服务解耦：医院平台把影像计算外包给独立的 FastAPI 服务，CT 工作台则是一套自洽的“前端 + Spring Boot + Python”三件套，可脱离医院平台单独演示。
+
+`legacy/ct-python/` 保留了实习初期原始的 Python 工作站代码，用于对照演进过程。
+
+---
+
+## 🏗 系统架构
+
+```mermaid
+flowchart LR
+    Browser((浏览器))
+
+    subgraph WEB["前端层"]
+        HW["医院前端<br/>Vue 3 · Element Plus<br/>:3000"]
+        CW["CT 工作台前端<br/>Vue 3 · ECharts<br/>:5173"]
+    end
+
+    subgraph SVC["服务层"]
+        GW["gateway-service<br/>:8080<br/>JWT / 路由 / 限流"]
+        AUTH["auth-service<br/>:8089"]
+        APPT["appointment-service<br/>:8082"]
+        CLIN["clinical-service<br/>:8083"]
+        CTS["ct-service<br/>:8088"]
+        CTB["ct-workbench backend<br/>Spring Boot<br/>:8098"]
+        PY["python-service<br/>FastAPI · SimpleITK<br/>:8018"]
+    end
+
+    subgraph INFRA["基础设施"]
+        PG[("PostgreSQL 16")]
+        RD[("Redis 7")]
+        NC["Nacos 2.4.3 :8848"]
+        SN["Sentinel :9090"]
+    end
+
+    Browser --> HW
+    Browser --> CW
+    HW -->|/api| GW
+    GW --> AUTH
+    GW --> APPT
+    GW --> CLIN
+    GW --> CTS
+    CW -->|/api| CTB
+    CTS -->|HTTP| PY
+    CTB -->|HTTP| PY
+    CTS --> PG
+    CTB --> PG
+    AUTH --> PG
+    APPT --> PG
+    CLIN --> PG
+    AUTH --> RD
+    APPT --> RD
+    CLIN --> RD
+    GW --> RD
+    AUTH -.注册.-> NC
+    APPT -.注册.-> NC
+    CLIN -.注册.-> NC
+    CTS -.注册.-> NC
+    GW -.发现.-> NC
+    AUTH -.限流.-> SN
+```
+
+设计要点：
+
+- **网关统一入口**：前端只与 `:8080` 通信，JWT 校验、CORS、限流在网关完成，业务服务不重复处理。
+- **数据库按服务拆分**：`auth_db` / `appointment_db` / `clinical_db` 三库隔离，跨服务数据通过 Feign + DTO 交换，不做跨库 JOIN。
+- **影像计算外置**：CT 相关的重计算（NIfTI 解析、3D 渲染、分割）全部落在 Python 服务，Java 侧只做编排、持久化与权限校验。
+- **双形态 CT 接入**：既可作为医院平台的一个模块（`ct-service`），也可作为独立工作台（`ct-workbench`）单独运行。
+
+---
+
+## 🗂 目录结构
+
+```text
+.
+├── hospital-platform/              # ① 云医院信息平台
+│   ├── backend/                    #    Spring Cloud 六模块（Maven 多模块）
+│   │   ├── gateway-service/        #      网关 :8080，JWT 鉴权 / 路由 / 限流
+│   │   ├── auth-service/           #      认证与权限 :8089，用户/角色/科室
+│   │   ├── appointment-service/    #      预约挂号与收费 :8082
+│   │   ├── clinical-service/       #      临床业务 :8083，病历/处方/医技
+│   │   ├── ct-service/             #      影像业务 :8088，对接 Python 服务
+│   │   ├── common-api/             #      Feign 接口 + DTO + 统一响应
+│   │   ├── postgres-init/          #      容器首次启动的建库建表脚本
+│   │   └── docker-compose.yml      #      Postgres / Redis / Nacos / Sentinel
+│   ├── frontend/                   #    Vue 3 医院端（Element Plus + Pinia）
+│   └── database/                   #    跨服务数据同步 / 回滚脚本
+│
+├── ct-workbench/                   # ② CT 影像工作台（可独立部署）
+│   ├── backend/                    #    Spring Boot 服务 :8098
+│   ├── frontend/                   #    Vue 3 工作站界面 :5173
+│   ├── python-service/             #    FastAPI 影像服务 :8018
+│   ├── database/                   #    hospital_ct 建表与演示数据
+│   ├── docs/                       #    工作台专题文档（编号 01–10）
+│   └── scripts/                    #    工作台 Linux 启停脚本
+│
+├── legacy/
+│   └── ct-python/                  # ③ 实习初期原始 Python 工作站（对照保留）
+│
+├── docs/                           # 平台级设计文档
+│   ├── 01-platform-architecture.md #    总体架构、模块职责、数据模型
+│   ├── 02-business-flows.md        #    门诊全流程时序
+│   └── 03-roles-and-permissions.md #    7 类角色与权限矩阵
+│
+├── scripts/                        # 一键启动 / 停止（Windows PowerShell）
+│   ├── start.ps1                   #    infra / python / hospital / ct / web
+│   └── stop.ps1                    #    按端口回收进程
+│
+└── README.md
+```
+
+命名约定：目录一律 kebab-case，文档一律 `NN-topic.md` 编号排序，前端源码保持 `src/{api,components,views,stores}` 既有风格，后端保持 Maven 模块平铺。
+
+---
+
+## 🚀 快速开始
+
+### 前置依赖
+
+| 组件 | 版本 | 说明 |
+| --- | --- | --- |
+| JDK | 17+ | 全部 Spring 服务 |
+| Maven | 3.9+ | 后端构建 |
+| Node.js | 18+ | 两个前端 |
+| Python | 3.10+ | 影像服务 |
+| Docker | 24+ | Postgres / Redis / Nacos / Sentinel |
+
+### 方式一：一键启动（Windows）
+
+```powershell
+# 1. 构建后端（首次或改动后）
+cd hospital-platform\backend   ; mvn -DskipTests package
+cd ..\..\ct-workbench\backend  ; mvn -DskipTests package
+
+# 2. 安装前端依赖（首次）
+npm --prefix hospital-platform\frontend install
+npm --prefix ct-workbench\frontend install
+
+# 3. 启动全部：容器 → 影像服务 → 医院后端 → CT 工作台 → 两个前端
+.\scripts\start.ps1
+
+# 只启动其中一部分
+.\scripts\start.ps1 -Only infra      # Postgres / Redis / Nacos / Sentinel
+.\scripts\start.ps1 -Only python     # Python 影像服务（:8018）
+.\scripts\start.ps1 -Only hospital   # 医院后端四服务 + 网关
+.\scripts\start.ps1 -Only ct         # CT 工作台后端（:8098）
+.\scripts\start.ps1 -Only web        # 两个前端
+
+# 停止
+.\scripts\stop.ps1
+```
+
+### 方式二：分步手动启动
+
+```bash
+# 基础设施
+cd hospital-platform/backend && docker compose up -d postgres redis nacos sentinel-dashboard
+
+# Python 影像服务
+cd ct-workbench/python-service
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+export CT_REBUILD_DATA_ROOT=$PWD/../data
+export PYTHONPATH=$PWD/src
+uvicorn ct_rebuild_service.main:app --host 127.0.0.1 --port 8018
+
+# 医院后端（按依赖顺序）
+cd hospital-platform/backend
+for m in auth-service appointment-service clinical-service ct-service gateway-service; do
+  (cd $m && mvn spring-boot:run) &
+done
+
+# 前端
+npm --prefix hospital-platform/frontend run dev     # :3000
+npm --prefix ct-workbench/frontend run dev          # :5173
+```
+
+### 访问地址
+
+| 入口 | 地址 |
+| --- | --- |
+| 医院前端 | http://127.0.0.1:3000 |
+| 统一网关 | http://127.0.0.1:8080 |
+| CT 工作台 | http://127.0.0.1:5173 |
+| 影像服务健康检查 | http://127.0.0.1:8018/api/health |
+| Nacos 控制台 | http://127.0.0.1:8848/nacos |
+| Sentinel 控制台 | http://127.0.0.1:9090 |
+
+---
+
+## ⚙️ 端口与配置
+
+| 服务 | 端口 | 关键配置 |
+| --- | --- | --- |
+| gateway-service | 8080 | 路由表见 `application.yml` |
+| auth-service | 8089 | `auth_db`，Redis DB0 |
+| appointment-service | 8082 | `appointment_db`，Redis DB1 |
+| clinical-service | 8083 | `clinical_db`，Redis DB2 |
+| ct-service | 8088 | `CT_DATA_PATH`、`CT_PYTHON_SERVICE_URL` |
+| ct-workbench backend | 8098（默认 8088，避免与 ct-service 冲突时覆盖 `SERVER_PORT`） | `CT_DATA_PATH` |
+| python-service | 8018 | `CT_REBUILD_DATA_ROOT` |
+| 前端 | 3000 / 5173 | `/api` 由 Vite 代理到对应后端 |
+
+影像数据体积大，**不入库**。默认读取 `<ct-workbench>/data` 或 `legacy/ct-python/data`，可通过环境变量覆盖：
+
+```bash
+# Windows PowerShell
+$env:CT_DATA_PATH = "D:\ct-data"          # Java 侧
+$env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
+```
+
+密钥类配置（`OPENAI_API_KEY`、`CT_AI_PROVIDER_SECRET` 等）只写在本地 `.env` 或环境变量中，仓库只保留 `.env.example`。
+
+---
+
+## 📚 文档索引
+
+| 文档 | 内容 |
+| --- | --- |
+| [docs/01-platform-architecture.md](docs/01-platform-architecture.md) | 微服务拓扑、模块职责、数据模型、接口约定 |
+| [docs/02-business-flows.md](docs/02-business-flows.md) | 挂号 → 就诊 → 检查 → 结算主流程 |
+| [docs/03-roles-and-permissions.md](docs/03-roles-and-permissions.md) | 7 类角色、菜单与接口权限矩阵 |
+| [ct-workbench/docs/](ct-workbench/docs/) | 工作台架构、API、数据库、集成方案、部署与运维手册 |
+| [hospital-platform/backend/README.md](hospital-platform/backend/README.md) | 医院后端构建与容器化说明 |
+| [hospital-platform/frontend/README.md](hospital-platform/frontend/README.md) | 医院前端开发说明 |
+
+---
+
+## 🧩 技术栈总览
+
+| 层级 | 技术选型 |
+| --- | --- |
+| 微服务 | Spring Cloud 2023.0.1、Spring Cloud Alibaba（Nacos）、OpenFeign、Sentinel |
+| Web | Spring Boot 3.2.4、Spring Cloud Gateway、Spring Security + JWT（jjwt 0.12.5） |
+| 持久化 | PostgreSQL 16、MyBatis-Plus 3.5.6、Redis 7（Lettuce） |
+| 前端 | Vue 3.5、Vite、Element Plus、Pinia、ECharts、Axios |
+| 影像计算 | FastAPI、SimpleITK、VTK、PyVista、NumPy、Plotly、Trame |
+| 工程化 | Docker Compose、Maven 多模块、npm 独立工程（前端各自 package.json）、PowerShell / Bash 启停脚本 |
+
+---
+
+## 📝 说明
+
+- 项目为个人实习与课程实践的整合成果，业务数据均为脱敏演示数据。
+- 影像样例数据不随仓库分发，需按上述配置自行指向本地数据目录。
+- 若只想体验影像工作站，可只启动 `ct-workbench`（`.\scripts\start.ps1 -Only infra; .\scripts\start.ps1 -Only python; .\scripts\start.ps1 -Only ct; .\scripts\start.ps1 -Only web`）。

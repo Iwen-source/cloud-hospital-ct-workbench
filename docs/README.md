@@ -9,6 +9,7 @@
 | [01-platform-architecture.md](01-platform-architecture.md) | 云医院平台总体架构：微服务拓扑、模块职责、数据模型、接口约定、部署形态 |
 | [02-business-flows.md](02-business-flows.md) | 门诊主流程：注册登录 → 挂号 → 就诊 → 医技检查 → 处方 → 收费结算 |
 | [03-roles-and-permissions.md](03-roles-and-permissions.md) | 7 类角色（患者/门诊医生/检查医生/处置医生/药库医生/排班管理员/收费员）与权限矩阵 |
+| [04-ct-data.md](04-ct-data.md) | CT 影像数据为何不入库、目录布局、CQ500 获取与导入、中文路径联接、无数据时的可用范围 |
 
 ## 子系统文档
 

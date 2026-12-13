@@ -59,7 +59,7 @@ start http://127.0.0.1:3000   # 智慧医院管理系统（登录页）
 
 ![AI 导诊结果](docs/images/ai-triage-result.png)
 
-> 截图均来自本机全栈真实运行环境：医院端 Vue 3 + Element Plus，CT 端 Vue 3 + Vite，后端 6 个微服务全部在 Nacos 注册、经网关 8080 路由，影像服务读取 CQ500 真实 DICOM 数据。
+> 截图均来自本机全栈真实运行环境：医院端 Vue 3 + Element Plus，CT 端 Vue 3 + Vite，后端 6 个微服务全部在 Nacos 注册、经网关 8080 路由，影像服务读取由 CQ500 真实 DICOM 转换成的 NIfTI 体数据。
 
 ---
 
@@ -1010,8 +1010,9 @@ cd hospital-platform/backend/scripts && ./init-dbs.sh
 psql -h 127.0.0.1 -U user -d hospital_ct -f ct-workbench/database/migrations/001_add_imaging_source_columns.sql
 psql -h 127.0.0.1 -U user -d hospital_ct -f ct-workbench/database/migrations/002_add_exam_order_exam_position.sql
 
-# 影像数据：CQ500 样例与工作台患者数据（Windows，需先启动 PostgreSQL）
-.\scripts\import-cq500.ps1 -DataDir E:\ctdata     # 导入 CQ500 volume/mask 到 E:\ctdata
+# 影像数据：先下载 CQ500（https://headctstudy.qure.ai/dataset），再转 NIfTI、导入（Windows，需先启动 PostgreSQL）
+python scripts/convert-cq500.py --dicom-root E:\cq500-dicom --out E:\cq500-nifti
+.\scripts\import-cq500.ps1 -Source E:\cq500-nifti -DataDir E:\ctdata   # 导入 CQ500 volume/mask 到 E:\ctdata
 .\scripts\fix-nifti-orientation.py               # 修正 NIfTI 方向（仅首次）
 .\scripts\prune-artifact-masks.py                # 清理伪影掩膜
 .\scripts\seed-workbench-patients.ps1            # 从 clinical_db 补齐工作台患者/检查/影像登记
@@ -1079,7 +1080,16 @@ $env:CT_REBUILD_DATA_ROOT = "D:\ct-data"  # Python 侧
 
 > 影像目录请使用**纯英文路径**：SimpleITK 无法读取含中文的路径，而仓库可能位于中文目录下，因此 `scripts/start.ps1` 会自动在 `E:\ctdata` 建立指向 `<ct-workbench>/data` 的目录联接并注入上述变量。
 
-数据不在仓库里（`.gitignore` 排除，GitHub 也放不下 15 GB），fork 后按 [docs/04-ct-data.md](docs/04-ct-data.md) 获取 CQ500 并用 `scripts/import-cq500.ps1` 导入；只导 1–2 例也能跑通三视图与 AI 报告。
+数据不在仓库里（`.gitignore` 排除，GitHub 也放不下 15 GB）。影像来自公开数据集 **CQ500**（Qure.ai 与印度新德里 CARING 中心发布，491 例 / 193,317 层，CC BY-NC-SA 4.0），官方只发 DICOM，需在 <http://headctstudy.qure.ai/dataset> 填表后下载。
+
+fork 之后的完整路径（细节见 [docs/04-ct-data.md](docs/04-ct-data.md)）：
+
+```powershell
+python scripts/convert-cq500.py --dicom-root E:\cq500-dicom --out E:\cq500-nifti   # DICOM → NIfTI
+.\scripts\import-cq500.ps1 -Source E:\cq500-nifti -DataDir E:\ctdata              # 导入病例目录
+```
+
+`-Limit 2` 只导两例也能跑通三视图与 AI 报告；金属伪影掩码是额外标注，缺失不影响主流程。
 
 ### 启动自检清单
 

@@ -116,57 +116,75 @@ POST http://127.0.0.1:8080/api/v1/auth-service/{doctor|admin|cashier|patient}/lo
 
 ## 🏗 系统架构
 
+### 1. 双子系统微服务与跨语言影像计算架构
+
 ```mermaid
-flowchart LR
-    Browser((浏览器))
+flowchart TB
+    classDef client fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF,stroke-width:1.5px
+    classDef gw fill:#4C1D95,stroke:#A78BFA,color:#FFFFFF,stroke-width:1.5px
+    classDef svc fill:#0F766E,stroke:#5EEAD4,color:#FFFFFF,stroke-width:1.5px
+    classDef py fill:#7C2D12,stroke:#FDBA74,color:#FFFFFF,stroke-width:1.5px
+    classDef infra fill:#1F2937,stroke:#9CA3AF,color:#FFFFFF,stroke-width:1.5px
 
-    subgraph WEB["前端层"]
-        HW["医院前端<br/>Vue 3 · Element Plus<br/>:3000"]
-        CW["CT 工作台前端<br/>Vue 3 · ECharts<br/>:5173"]
+    Browser((用户浏览器)):::client
+
+    subgraph HIS["子系统一：云医院信息平台 (hospital-platform)"]
+        HW["医院前端 (Vue 3 · Element Plus · :3000)"]:::client
+        GW["gateway-service (:8080)<br/>JWT 鉴权 · 路由转发 · 限流"]:::gw
+        AUTH["auth-service<br/>:8081"]:::svc
+        APPT["appointment-service<br/>:8082"]:::svc
+        CLIN["clinical-service<br/>:8083"]:::svc
+        CTS["ct-service<br/>:8098"]:::svc
     end
 
-    subgraph SVC["服务层"]
-        GW["gateway-service<br/>:8080<br/>JWT / 路由 / 限流"]
-        AUTH["auth-service<br/>:8081"]
-        APPT["appointment-service<br/>:8082"]
-        CLIN["clinical-service<br/>:8083"]
-        CTS["ct-service<br/>:8098"]
-        CTB["ct-workbench backend<br/>Spring Boot<br/>:8098"]
-        PY["python-service<br/>FastAPI · SimpleITK<br/>:8018"]
+    subgraph CTW["子系统二：独立 CT 影像工作站 (ct-workbench)"]
+        CW["CT 工作台前端 (Vue 3 · ECharts · :5173)"]:::client
+        CTB["ct-workbench backend<br/>Spring Boot (:8098)"]:::svc
     end
 
-    subgraph INFRA["基础设施"]
-        PG[("PostgreSQL 16")]
-        RD[("Redis 7")]
-        NC["Nacos 2.x<br/>:7648"]
-        SN["Sentinel<br/>:9090"]
+    subgraph PY_LAYER["跨语言医学影像计算层"]
+        PY["python-service (FastAPI · SimpleITK · :8018)<br/>2D/MPR 切片 · 3D 重建 · 阈值分割 · 金属伪影检测 · AI 降级"]:::py
     end
 
-    Browser --> HW
-    Browser --> CW
+    subgraph INFRA["基础设施与治理层"]
+        PG[("PostgreSQL 16<br/>三库隔离持久化")]:::infra
+        RD[("Redis 7<br/>DB0–DB3 缓存")]:::infra
+        NC["Nacos 2.x (:7648)<br/>服务注册与发现"]:::infra
+        SN["Sentinel (:9090)<br/>流控与熔断监控"]:::infra
+    end
+
+    Browser --> HW & CW
     HW -->|/api| GW
-    GW --> AUTH
-    GW --> APPT
-    GW --> CLIN
-    GW --> CTS
+    GW --> AUTH & APPT & CLIN & CTS
     CW -->|/api| CTB
-    CTS -->|HTTP| PY
-    CTB -->|HTTP| PY
-    CTS --> PG
-    CTB --> PG
-    AUTH --> PG
-    APPT --> PG
-    CLIN --> PG
-    AUTH --> RD
-    APPT --> RD
-    CLIN --> RD
-    GW --> RD
-    AUTH -.注册.-> NC
-    APPT -.注册.-> NC
-    CLIN -.注册.-> NC
-    CTS -.注册.-> NC
-    GW -.发现.-> NC
-    AUTH -.限流.-> SN
+
+    CTS & CTB -->|"HTTP / JSON"| PY
+    AUTH & APPT & CLIN & CTS & CTB --> PG
+    GW & AUTH & APPT & CLIN --> RD
+    GW & AUTH & APPT & CLIN & CTS -.注册/发现.-> NC
+    AUTH -.限流规则.-> SN
+```
+
+### 2. CT 影像处理与 AI 辅助分析降级时序
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as CT 工作台前端 (:5173)
+    participant BE as Spring Boot 后端 (:8098)
+    participant PY as FastAPI / SimpleITK (:8018)
+    participant AI as 外部大模型 API (可选)
+
+    UI->>BE: 请求病例切片 / MPR / 伪影检测 / AI 辅助报告
+    BE->>PY: 转发 NIfTI 病例参数与影像计算任务
+    PY-->>BE: 返回 2D/MPR 切片图像、分割掩码与量化指标
+    alt 已配置大模型 API Key
+        BE->>AI: 结合量化指标生成结构化临床辅助报告
+        AI-->>BE: 返回 AI 分析报告
+    else 未配置 Key (本地演示模式)
+        BE->>BE: 自动降级为 STRUCTURED_FALLBACK 结构化报告
+    end
+    BE-->>UI: 汇总影像结果与分析报告并持久化至 PostgreSQL
 ```
 
 设计要点：

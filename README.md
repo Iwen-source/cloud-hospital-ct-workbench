@@ -119,50 +119,35 @@ POST http://127.0.0.1:8080/api/v1/auth-service/{doctor|admin|cashier|patient}/lo
 ### 1. 双子系统微服务与跨语言影像计算架构
 
 ```mermaid
-flowchart TB
-    classDef client fill:#1E3A8A,stroke:#60A5FA,color:#FFFFFF,stroke-width:1.5px
-    classDef gw fill:#4C1D95,stroke:#A78BFA,color:#FFFFFF,stroke-width:1.5px
-    classDef svc fill:#0F766E,stroke:#5EEAD4,color:#FFFFFF,stroke-width:1.5px
-    classDef py fill:#7C2D12,stroke:#FDBA74,color:#FFFFFF,stroke-width:1.5px
-    classDef infra fill:#1F2937,stroke:#9CA3AF,color:#FFFFFF,stroke-width:1.5px
-
-    Browser((用户浏览器)):::client
+flowchart LR
+    Browser["用户浏览器"] --> HW
+    Browser --> CW
 
     subgraph HIS["子系统一：云医院信息平台 (hospital-platform)"]
-        HW["医院前端 (Vue 3 · Element Plus · :3000)"]:::client
-        GW["gateway-service (:8080)<br/>JWT 鉴权 · 路由转发 · 限流"]:::gw
-        AUTH["auth-service<br/>:8081"]:::svc
-        APPT["appointment-service<br/>:8082"]:::svc
-        CLIN["clinical-service<br/>:8083"]:::svc
-        CTS["ct-service<br/>:8098"]:::svc
+        HW["医院前端 (Vue 3 · :3000)"] -->|"/api"| GW["gateway-service (:8080)<br/>JWT 鉴权 · 路由转发 · 限流"]
+        GW --> AUTH["auth-service (:8081)"]
+        GW --> APPT["appointment-service (:8082)"]
+        GW --> CLIN["clinical-service (:8083)"]
+        GW --> CTS["ct-service (:8098)"]
     end
 
     subgraph CTW["子系统二：独立 CT 影像工作站 (ct-workbench)"]
-        CW["CT 工作台前端 (Vue 3 · ECharts · :5173)"]:::client
-        CTB["ct-workbench backend<br/>Spring Boot (:8098)"]:::svc
+        CW["CT 工作台前端 (Vue 3 · :5173)"] -->|"/api"| CTB["ct-workbench backend<br/>Spring Boot (:8098)"]
     end
 
-    subgraph PY_LAYER["跨语言医学影像计算层"]
-        PY["python-service (FastAPI · SimpleITK · :8018)<br/>2D/MPR 切片 · 3D 重建 · 阈值分割 · 金属伪影检测 · AI 降级"]:::py
-    end
+    CTS & CTB -->|"HTTP / JSON"| PY["python-service (:8018)<br/>FastAPI · SimpleITK<br/>2D/MPR 切片 · 3D 重建 · 分割 · 伪影检测 · AI 降级"]
 
     subgraph INFRA["基础设施与治理层"]
-        PG[("PostgreSQL 16<br/>三库隔离持久化")]:::infra
-        RD[("Redis 7<br/>DB0–DB3 缓存")]:::infra
-        NC["Nacos 2.x (:7648)<br/>服务注册与发现"]:::infra
-        SN["Sentinel (:9090)<br/>流控与熔断监控"]:::infra
+        PG[("PostgreSQL 16<br/>auth / appointment / clinical / hospital_ct")]
+        RD[("Redis 7<br/>DB0–DB3 缓存")]
+        NC["Nacos 2.x (:7648)<br/>服务注册与发现"]
+        SN["Sentinel (:9090)<br/>流控与熔断"]
     end
 
-    Browser --> HW & CW
-    HW -->|/api| GW
-    GW --> AUTH & APPT & CLIN & CTS
-    CW -->|/api| CTB
-
-    CTS & CTB -->|"HTTP / JSON"| PY
     AUTH & APPT & CLIN & CTS & CTB --> PG
     GW & AUTH & APPT & CLIN --> RD
-    GW & AUTH & APPT & CLIN & CTS -.注册/发现.-> NC
-    AUTH -.限流规则.-> SN
+    HIS -.->|"注册发现"| NC
+    AUTH -.->|"限流"| SN
 ```
 
 ### 2. CT 影像处理与 AI 辅助分析降级时序
